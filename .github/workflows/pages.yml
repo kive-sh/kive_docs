@@ -1,0 +1,44 @@
+# Deploy pre-built HTML from docs/ to GitHub Pages (kive.sh).
+#
+# Requires: repo Settings → Pages → Source = GitHub Actions (not "Deploy from branch").
+# Site files live in docs/ (index.html, CNAME, .nojekyll at docs/ root).
+
+name: Deploy docs site
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify site root
+        run: |
+          test -f docs/index.html || (echo "missing docs/index.html — run make publish-docs" && exit 1)
+          test -f docs/CNAME || (echo "missing docs/CNAME" && exit 1)
+          test -f docs/.nojekyll || (echo "missing docs/.nojekyll" && exit 1)
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
