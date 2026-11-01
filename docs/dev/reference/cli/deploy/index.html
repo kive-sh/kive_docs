@@ -1,0 +1,811 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>`kive deploy` | Kive</title><link rel="canonical" href="https://kive.sh/dev/reference/cli/deploy/"/><link rel="sitemap" href="/dev/sitemap-index.xml"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&amp;display=swap"/><script>(()=>{try{const k='starlight-theme';if(!localStorage.getItem(k))localStorage.setItem(k,'light');}catch{}})();</script><link rel="shortcut icon" href="/dev/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.1.6"/><meta name="generator" content="Starlight v0.41.6"/><meta property="og:title" content="`kive deploy`"/><meta property="og:type" content="article"/><meta property="og:url" content="https://kive.sh/dev/reference/cli/deploy/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Agentless runtime for kits on your Linux fleet."/><meta property="og:site_name" content="Kive"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Agentless runtime for kits on your Linux fleet."/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/dev/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/dev/_astro/common.BctGZ455.css"><style>@layer starlight.components{.card-grid:where(.astro-lmor3ela){grid-template-columns:100%;gap:1rem;display:grid}.card-grid:where(.astro-lmor3ela)>*{margin-top:0!important}@media (width>=50rem){.card-grid:where(.astro-lmor3ela){grid-template-columns:1fr 1fr;gap:1.5rem}.stagger:where(.astro-lmor3ela){--stagger-height:5rem;padding-bottom:var(--stagger-height)}.stagger:where(.astro-lmor3ela)>:nth-child(2n){transform:translateY(var(--stagger-height))}}.sl-link-card:where(.astro-vodiqeol){border:1px solid var(--sl-color-gray-5);box-shadow:var(--sl-shadow-sm);border-radius:.5rem;grid-template-columns:1fr auto;gap:.5rem;padding:1rem;display:grid;position:relative}a:where(.astro-vodiqeol){line-height:var(--sl-line-height-headings);text-decoration:none}a:where(.astro-vodiqeol):before{content:"";position:absolute;inset:0}.stack:where(.astro-vodiqeol){flex-direction:column;gap:.5rem}.title:where(.astro-vodiqeol){color:var(--sl-color-white);font-weight:600;font-size:var(--sl-text-lg)}.description:where(.astro-vodiqeol){color:var(--sl-color-gray-3);line-height:1.5}.icon:where(.astro-vodiqeol){color:var(--sl-color-gray-3)}.sl-link-card:where(.astro-vodiqeol):hover{background:var(--sl-color-gray-7,var(--sl-color-gray-6));border-color:var(--sl-color-gray-2)}.sl-link-card:where(.astro-vodiqeol):hover .icon:where(.astro-vodiqeol){color:var(--sl-color-white)}}
+@layer starlight.components{svg:where(.astro-n5k4ipy7){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em}}
+</style><script type="module" src="/dev/_astro/page.DGNS1VVg.js"></script></head><body class="astro-vdxcvpsm"><a class="sl-skip-link astro-vxeigawq" href="#_top">Skip to content</a><div class="page sl-flex astro-gqpr5s5a"><header class="header astro-gqpr5s5a"><div class="header astro-nczgtkxc"><div class="title-wrapper sl-flex astro-nczgtkxc"><a href="/dev/" class="site-title sl-flex astro-clw6ags5"><span class="astro-clw6ags5" translate="no">Kive</span></a></div><div class="sl-flex print:hidden astro-nczgtkxc"><site-search class="astro-nczgtkxc astro-r5ar4xm7" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-r5ar4xm7"><svg aria-hidden="true" class="astro-r5ar4xm7 astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-r5ar4xm7" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-r5ar4xm7" style="display: none;"><kbd class="astro-r5ar4xm7">Ctrl</kbd><kbd class="astro-r5ar4xm7">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-r5ar4xm7"><div class="dialog-frame sl-flex astro-r5ar4xm7"><button data-close-modal class="sl-flex md:sl-hidden astro-r5ar4xm7">Cancel</button><div class="search-container astro-r5ar4xm7"><div id="starlight__search" class="astro-r5ar4xm7"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/dev/_astro/Search.astro_astro_type_script_index_0_lang.FDq_hm81.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-nczgtkxc"><div class="sl-flex social-icons astro-nczgtkxc"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-gqpr5s5a" aria-label="Main"><starlight-menu-button class="print:hidden astro-vvx7mffu"><button aria-expanded="false" aria-label="Menu" aria-controls="starlight__sidebar" class="sl-flex md:sl-hidden astro-vvx7mffu"><svg aria-hidden="true" class="open-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg></button></starlight-menu-button><script type="module">var e=class extends HTMLElement{btn=this.querySelector(`button`);constructor(){super(),this.btn.addEventListener(`click`,()=>this.toggleExpanded());let e=this.closest(`nav`);e&&e.addEventListener(`keyup`,e=>this.closeOnEscape(e)),matchMedia(`(min-width: 50em)`).addEventListener(`change`,()=>this.setExpanded(!1))}setExpanded(e){this.setAttribute(`aria-expanded`,String(e)),document.body.toggleAttribute(`data-mobile-menu-expanded`,e),document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}toggleExpanded(){this.setExpanded(this.getAttribute(`aria-expanded`)!==`true`)}closeOnEscape(e){e.code===`Escape`&&(this.setExpanded(!1),this.btn.focus())}};customElements.define(`starlight-menu-button`,e);</script><div id="starlight__sidebar" class="sidebar-pane astro-gqpr5s5a"><div class="sidebar-content sl-flex astro-gqpr5s5a"><sl-sidebar-state-persist data-hash="0nf5uog" class="astro-f5yvicm7"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-ojxuodky"><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Get started</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/dev/start/01-introduction/" class="astro-ojxuodky"><span class="astro-ojxuodky">1. Introduction</span></a></li><li class="astro-ojxuodky"><a href="/dev/start/02-first-deploy/" class="astro-ojxuodky"><span class="astro-ojxuodky">2. First deploy</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Guides</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/dev/guides/kits/" class="astro-ojxuodky"><span class="astro-ojxuodky">Kits</span></a></li><li class="astro-ojxuodky"><a href="/dev/guides/prepare-worker/" class="astro-ojxuodky"><span class="astro-ojxuodky">Prepare a worker</span></a></li><li class="astro-ojxuodky"><a href="/dev/guides/rolling-deploy/" class="astro-ojxuodky"><span class="astro-ojxuodky">Rolling deploy</span></a></li><li class="astro-ojxuodky"><a href="/dev/guides/disable-and-drain/" class="astro-ojxuodky"><span class="astro-ojxuodky">Disable and drain</span></a></li><li class="astro-ojxuodky"><a href="/dev/guides/worker-reboot/" class="astro-ojxuodky"><span class="astro-ojxuodky">Worker reboot</span></a></li><li class="astro-ojxuodky"><a href="/dev/guides/prometheus/" class="astro-ojxuodky"><span class="astro-ojxuodky">Prometheus</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Reference</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/dev/reference/" class="astro-ojxuodky"><span class="astro-ojxuodky">Reference index</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/libraries/" class="astro-ojxuodky"><span class="astro-ojxuodky">Open-source libraries</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/configuration/" class="astro-ojxuodky"><span class="astro-ojxuodky">Configuration</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/manifest/" class="astro-ojxuodky"><span class="astro-ojxuodky">Manifest</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/resources-and-placement/" class="astro-ojxuodky"><span class="astro-ojxuodky">Resources and placement</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/deployment-sequence/" class="astro-ojxuodky"><span class="astro-ojxuodky">Deployment sequence</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/templates/" class="astro-ojxuodky"><span class="astro-ojxuodky">Templates</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/certs/" class="astro-ojxuodky"><span class="astro-ojxuodky">Certificates</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/kv/" class="astro-ojxuodky"><span class="astro-ojxuodky">KV overview</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/kv/namespaces/" class="astro-ojxuodky"><span class="astro-ojxuodky">KV namespaces</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/kv/persistence/" class="astro-ojxuodky"><span class="astro-ojxuodky">KV persistence</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/hook-api/" class="astro-ojxuodky"><span class="astro-ojxuodky">Hook API</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/observability/logging/" class="astro-ojxuodky"><span class="astro-ojxuodky">Logging</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/commands/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI commands</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/edit/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI edit</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/build/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI build</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/push/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI push</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/worker/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI worker</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/deploy/" aria-current="page" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI deploy</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/health-check/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI health check</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/hooks/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI hooks</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/job/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI job</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/run-command/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI run command</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/gc/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI gc</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/server/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI server</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/info/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI info &amp; cat</span></a></li><li class="astro-ojxuodky"><a href="/dev/reference/cli/logs/" class="astro-ojxuodky"><span class="astro-ojxuodky">CLI logs</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-b5gddk54"><div class="social-icons astro-b5gddk54"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#cli" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">CLI</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#cancellation" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Cancellation</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#sqlite-consistency" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">SQLite consistency</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#prerequisites" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Prerequisites</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#high-level-pipeline" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">High-level pipeline</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deployment-order" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deployment order</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#which-jobs-run-in-a-deploy" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Which jobs run in a deploy</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#hook-failures-stop-the-deploy-run" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Hook failures stop the deploy run</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#per-batch-promote-and-deploy-completion" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Per-batch promote and deploy completion</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#allocation-version-tracking" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Allocation version tracking</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#default-deploy-path-deployjob" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Default deploy path (deployJob)</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#makefile-lifecycle-detail" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Makefile lifecycle detail</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#applying-changes-on-workers" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Applying changes on workers</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#unhealthy-cluster-force-or-stop-and-redeploy" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Unhealthy cluster: force or stop and redeploy</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#what-triggers-rollout" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">What triggers rollout</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#default-path-makefile--runnerpy" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Default path: Makefile + runner.py</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#hook-scripts-_hooks" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Hook scripts (_hooks/**)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#restart_policy-manifest" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">restart_policy (manifest)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#restart_globs-manifest-with-reload-only" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">restart_globs (manifest, with reload only)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#reload_globs-manifest-with-always-only" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">reload_globs (manifest, with always only)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#config-only-push-restart_policy-never" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Config-only push (restart_policy: never)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#job_control-custom-lifecycle" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">job_control (custom lifecycle)</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#staging-and-rsync" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Staging and rsync</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#staging-tmpworkersworker_ip" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Staging (tmp/workers/&lt;worker_ip&gt;/)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#rsync" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Rsync</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#templates-tpl" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Templates (.tpl)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#prometheus-job-staging" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Prometheus job staging</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#removed-and-disabled-allocations" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Removed and disabled allocations</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#pre_deploy-and-post_deploy" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">pre_deploy and post_deploy</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#kv-checkpoint" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">KV checkpoint</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#partial-deploy-and-retry" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Partial deploy and retry</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#generation" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">generation</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuration" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuration</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#inspect-state" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Inspect state</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#common-failures" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Common failures</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#related" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Related</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/dev/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#cli" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">CLI</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#cancellation" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Cancellation</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#sqlite-consistency" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">SQLite consistency</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#prerequisites" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Prerequisites</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#high-level-pipeline" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">High-level pipeline</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deployment-order" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deployment order</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#which-jobs-run-in-a-deploy" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Which jobs run in a deploy</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#hook-failures-stop-the-deploy-run" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Hook failures stop the deploy run</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#per-batch-promote-and-deploy-completion" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Per-batch promote and deploy completion</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#allocation-version-tracking" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Allocation version tracking</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#default-deploy-path-deployjob" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Default deploy path (deployJob)</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#makefile-lifecycle-detail" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Makefile lifecycle detail</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#applying-changes-on-workers" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Applying changes on workers</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#unhealthy-cluster-force-or-stop-and-redeploy" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Unhealthy cluster: force or stop and redeploy</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#what-triggers-rollout" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">What triggers rollout</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#default-path-makefile--runnerpy" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Default path: Makefile + runner.py</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#hook-scripts-_hooks" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Hook scripts (_hooks/**)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#restart_policy-manifest" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">restart_policy (manifest)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#restart_globs-manifest-with-reload-only" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">restart_globs (manifest, with reload only)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#reload_globs-manifest-with-always-only" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">reload_globs (manifest, with always only)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#config-only-push-restart_policy-never" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Config-only push (restart_policy: never)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#job_control-custom-lifecycle" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">job_control (custom lifecycle)</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#staging-and-rsync" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Staging and rsync</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#staging-tmpworkersworker_ip" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Staging (tmp/workers/&lt;worker_ip&gt;/)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#rsync" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Rsync</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#templates-tpl" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Templates (.tpl)</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#prometheus-job-staging" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Prometheus job staging</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#removed-and-disabled-allocations" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Removed and disabled allocations</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#pre_deploy-and-post_deploy" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">pre_deploy and post_deploy</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#kv-checkpoint" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">KV checkpoint</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#partial-deploy-and-retry" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Partial deploy and retry</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#generation" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">generation</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuration" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuration</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#inspect-state" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Inspect state</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#common-failures" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Common failures</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#related" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Related</span></a></li></ul></nav></starlight-toc><script type="module" src="/dev/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">`kive deploy`</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><!--
+Copyright 2025 Kiruba Sankar Swaminathan. All rights reserved.
+This documentation is not open source. It is published at https://kive.sh.
+Documentation source is not covered by the public-domain dedication.
+-->
+<p><strong>Deploy</strong> always runs <strong><code dir="auto">kive build</code> first</strong> so the catalog matches the workspace, then pushes job artifacts from the database to worker nodes, runs lifecycle actions (start / restart / stop), executes hook commands (<code dir="auto">pre_deploy</code>, <code dir="auto">post_deploy</code>, <code dir="auto">job_control</code>), and updates <strong>allocation hashes</strong> so later deploys can skip unchanged jobs or resume after partial failure.</p>
+<blockquote>
+<p><strong>Upgrading kive:</strong> Worker install paths moved from <code dir="auto">/opt/worker/&#x3C;bucket_id>/</code> to <code dir="auto">/opt/kive/&#x3C;bucket_id>/</code>. On each worker, move the old tree to the new location (or redeploy fresh), then run <code dir="auto">kive deploy</code>.</p>
+</blockquote>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="cli">CLI</h2><a class="sl-anchor-link" href="#cli"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “CLI”</span></a></div>
+<div class="expressive-code"><link rel="stylesheet" href="/dev/_astro/ec.w36nc.css"><script type="module" src="/dev/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> [flags]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="kive deploy [flags]"><div></div></button></div></figure></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Flag</th><th>Short</th><th>Description</th></tr></thead><tbody><tr><td><code dir="auto">--jobs</code></td><td></td><td>Comma-separated job names. Default: all jobs (per deployment sequence).</td></tr><tr><td><code dir="auto">--dry-run</code></td><td><code dir="auto">-n</code></td><td>Stage locally and compare allocation hashes; report whether deploy is required without changing workers or persisting hash updates.</td></tr><tr><td><code dir="auto">--force</code></td><td></td><td>Redeploy jobs even when all allocations are already promoted (restart active allocations). Skips <strong>pre-batch</strong> health; <strong>post-batch</strong> health still required.</td></tr></tbody></table>
+<p>Examples:</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--jobs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">api,worker</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--dry-run</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--force</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--jobs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">vault</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="kive deploykive deploy --jobs api,workerkive deploy --dry-runkive deploy --force --jobs vault"><div></div></button></div></figure></div>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="cancellation">Cancellation</h2><a class="sl-anchor-link" href="#cancellation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Cancellation”</span></a></div>
+<p>Sending <strong>SIGINT</strong> (Ctrl+C) or <strong>SIGTERM</strong> during <code dir="auto">kive deploy</code> soft-cancels the run, but <strong>only while waiting on a health-check gate</strong> (pre- or post-batch readiness/liveness waits during rollout and reconcile):</p>
+<ul>
+<li>During a health wait, cancel returns immediately, stops further batches, skips <strong>post_deploy</strong>, still runs <strong>final worker metadata sync</strong> without <strong><code dir="auto">worker.json</code></strong>, and reports <strong><code dir="auto">deploy cancelled</code></strong></li>
+<li>During rsync, lifecycle (start/restart/stop), hooks, or final metadata sync (including <strong><code dir="auto">worker.json</code></strong>), soft cancel is <strong>ignored</strong> for that step; it takes effect only at the <strong>next</strong> health gate. If no further health gate remains, cancel is ignored and deploy can succeed</li>
+<li><strong>Commits partial progress</strong> — batches that <strong>passed</strong> post-batch health stay promoted; the in-flight batch that failed or cancelled health is marked <strong><code dir="auto">health_failed</code></strong>. The <strong><code dir="auto">generation</code></strong> bump is <strong>reverted</strong> so remotes stay matched. The next <code dir="auto">kive deploy</code> retries <code dir="auto">health_failed</code> allocations without <strong><code dir="auto">--force</code></strong></li>
+<li>Stops the in-process hook runtime before exit</li>
+</ul>
+<p>A <strong>second interrupt</strong> force-quits immediately (exit code 130). Worker-side changes already applied (restarts, rsync) are not rolled back. Use force-quit only when a mutation is hung — soft cancel will not interrupt mid-rsync or mid-lifecycle.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="sqlite-consistency">SQLite consistency</h3><a class="sl-anchor-link" href="#sqlite-consistency"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “SQLite consistency”</span></a></div>
+<p>Deploy keeps <strong><code dir="auto">data/kive.db</code></strong> aligned with what workers already received:</p>
+<ul>
+<li><strong>Before</strong> <code dir="auto">generation</code> / plan-hash / promote writes — failures roll back; the DB is unchanged.</li>
+<li><strong>After</strong> those writes begin (including reconcile stops, batch promotes, cancel, and job failures) — deploy <strong>always commits</strong> promotes and plan hashes. Partial success is durable so the next <code dir="auto">kive deploy</code> can resume from hash state. The <strong><code dir="auto">generation</code></strong> bump is persisted only when every job in the run deployed or skipped; unclean/cancelled runs revert it.</li>
+<li>Deploy never rolls back promotes after mutating workers — that would leave the catalog behind the cluster.</li>
+<li>After commit, deploy runs <strong><code dir="auto">VACUUM</code></strong> on <code dir="auto">kive.db</code> to reclaim free pages.</li>
+</ul>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="prerequisites">Prerequisites</h2><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Prerequisites”</span></a></div>
+<ol>
+<li>Initialized bucket with <strong><code dir="auto">kive build</code></strong> completed successfully.</li>
+<li><strong>Host tools</strong>: <code dir="auto">bash</code>, <code dir="auto">ssh</code>, <code dir="auto">rsync</code>, and <code dir="auto">python3</code> on the CLI host (<code dir="auto">bun</code> when any hook uses <code dir="auto">.ts</code>/<code dir="auto">.js</code>; <code dir="auto">ruby</code> when any hook uses <code dir="auto">.rb</code>). Paths may be overridden in <strong><code dir="auto">kive.conf</code></strong>. Deploy checks these before syncing.</li>
+<li><strong><code dir="auto">kive.conf</code></strong>: <code dir="auto">ssh.user</code>, <code dir="auto">ssh.key</code> (under <code dir="auto">secrets/</code>), optional <code dir="auto">ssh.use_sudo</code>.</li>
+<li>Workers reachable by SSH from the kive CLI host; ensure <code dir="auto">secrets/worker.key</code> is authorized on workers.</li>
+<li>Each worker has <strong><code dir="auto">python3</code></strong>, <strong><code dir="auto">make</code></strong>, <strong><code dir="auto">rsync</code></strong>, <strong><code dir="auto">bash</code></strong>, and <strong><code dir="auto">timeout</code></strong> on <code dir="auto">PATH</code>. When <code dir="auto">ssh.use_sudo</code> is true, <strong><code dir="auto">sudo</code></strong> must work. Deploy SSH-checks workers before syncing.</li>
+<li>Each active job has a <strong><code dir="auto">Makefile</code></strong> (or <strong><code dir="auto">Makefile.bt</code></strong> / <strong><code dir="auto">.tpl</code></strong> source) stored in <code dir="auto">job_files</code> at build and materialized at deploy. <strong><code dir="auto">job_control</code></strong> replaces Makefile lifecycle at deploy time but does not exempt the job from the build-time Makefile requirement.</li>
+</ol>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="high-level-pipeline">High-level pipeline</h2><a class="sl-anchor-link" href="#high-level-pipeline"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “High-level pipeline”</span></a></div>
+<pre class="mermaid">flowchart TB
+  START([kive deploy]) --> TX[Open DB transaction + kv.Initialize]
+  TX --> API[Start in-process hook runtime]
+  API --> PRE[Check prerequisites: host tools + worker SSH]
+  PRE --> BUMP[Early generation bump + stage worker.json / jobs.json / bin/]
+  BUMP --> HASH[Plan hash refresh: stage trees + detect skip/restart/reload]
+  HASH --> PD[Global pre_deploy hooks]
+  PD -->|failure| ABORT([Abort deploy run])
+  PD --> REC[Reconcile once: stop removed/disabled allocations]
+  REC -->|stop hook failure| ABORT
+  REC --> WAVES["Jobs ordered by deployment_order ASC"]
+  WAVES -->|lifecycle/health/rsync failure| ABORT
+  WAVES --> META[Final metadata rsync; worker.json only on clean run]
+  META --> PO[Global post_deploy hooks]
+  PO -->|failure| ABORT
+  PO --> COMMIT([Commit — persist generation only if clean])</pre>
+<p>Step-by-step list (same order):</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Open DB transaction + kv.Initialize</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Start in-process hook runtime</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Check deploy prerequisites (host tools, worker SSH)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Early generation bump (+1, in-tx) + prepare worker.json / jobs.json / bin/ for all workers</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Plan hash refresh (all deployable jobs, respects --jobs filter):</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">stage + plan hash refresh (skip detection)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Global pre_deploy (all deployable jobs, respects --jobs filter):</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">pre_deploy (if registered)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">pre_deploy failure aborts entire deploy</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Reconcile once (respect --jobs filter), per batch:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">health_check (active allocations)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">stop + rsync (removed/disabled)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">after_allocation_stopped → promote (non-disabled) → health_check</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">cleanup (removed job files; hash purge for removed)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">stop hook failure aborts entire deploy</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">For each job ordered by deployment_order ASC</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">(respect --jobs filter):</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">skip lifecycle when rollout complete (--force overrides)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">deployJob rollout batches:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">new: health → rsync + start → after_allocation_started → promote → health</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">upgrade: health → rsync + restart/reload → after_allocation_restarted → promote → health</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">restart_policy: never → health → rsync → promote → health (no lifecycle)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">finalizeJobDeploy → idempotent promote sweep</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">lifecycle, health, or rsync failure aborts remaining jobs</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Final worker metadata rsync (jobs.json, bin/; worker.json only if all jobs skipped/deployed) on all catalog workers — also after abort</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Global post_deploy (all deployable jobs with hooks; skipped when the run aborted; failure aborts deploy run)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Revert generation bump unless every job deployed/skipped</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Commit transaction (promotes always; generation only if clean)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">VACUUM kive.db</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Return joined errors if any job failed</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="Open DB transaction + kv.InitializeStart in-process hook runtimeCheck deploy prerequisites (host tools, worker SSH)Early generation bump (+1, in-tx) + prepare worker.json / jobs.json / bin/ for all workersPlan hash refresh (all deployable jobs, respects --jobs filter):  stage + plan hash refresh (skip detection)Global pre_deploy (all deployable jobs, respects --jobs filter):  pre_deploy (if registered)  pre_deploy failure aborts entire deployReconcile once (respect --jobs filter), per batch:  health_check (active allocations)  stop + rsync (removed/disabled)  after_allocation_stopped → promote (non-disabled) → health_check  cleanup (removed job files; hash purge for removed)  stop hook failure aborts entire deployFor each job ordered by deployment_order ASC(respect --jobs filter):  skip lifecycle when rollout complete (--force overrides)  deployJob rollout batches:    new: health → rsync + start → after_allocation_started → promote → health    upgrade: health → rsync + restart/reload → after_allocation_restarted → promote → health    restart_policy: never → health → rsync → promote → health (no lifecycle)  finalizeJobDeploy → idempotent promote sweep  lifecycle, health, or rsync failure aborts remaining jobsFinal worker metadata rsync (jobs.json, bin/; worker.json only if all jobs skipped/deployed) on all catalog workers — also after abortGlobal post_deploy (all deployable jobs with hooks; skipped when the run aborted; failure aborts deploy run)Revert generation bump unless every job deployed/skippedCommit transaction (promotes always; generation only if clean)VACUUM kive.dbReturn joined errors if any job failed"><div></div></button></div></figure></div>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="deployment-order">Deployment order</h2><a class="sl-anchor-link" href="#deployment-order"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deployment order”</span></a></div>
+<p>Jobs are processed serially by persisted <strong><code dir="auto">deployment_order</code></strong> ascending
+(computed at build from <strong><code dir="auto">deployment_priority</code></strong>, <strong><code dir="auto">deployment_seq</code></strong>, and name).
+Build rejects a job whose priority is higher than a job it demands, so the
+computed order cannot invert a demand.</p>
+<p>Reference: <a href="/dev/reference/deployment-sequence">deployment-sequence.md</a> — priority,
+demand graph, <code dir="auto">deployment_seq</code> / <code dir="auto">deployment_order</code> algorithms, and allocation batching.</p>
+<p>Jobs with equal priority retain dependency order through <code dir="auto">deployment_seq</code> inside
+the computed rank.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="which-jobs-run-in-a-deploy">Which jobs run in a deploy</h2><a class="sl-anchor-link" href="#which-jobs-run-in-a-deploy"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Which jobs run in a deploy”</span></a></div>
+<p>A job is considered only if it appears in the sequence and passes the <strong><code dir="auto">--jobs</code></strong> filter.</p>
+<p><strong><code dir="auto">JobNeedsRollout</code></strong> and registered hooks decide whether a job runs in a deploy wave:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Condition</th><th>Action</th></tr></thead><tbody><tr><td>Active allocation has <strong>no hash row</strong> yet</td><td>Full rollout (first deploy).</td></tr><tr><td><code dir="auto">applied_hash != pending_hash</code> on an allocation</td><td>Full rollout (updated content).</td></tr><tr><td><code dir="auto">applied_hash</code> is <strong><code dir="auto">health_failed</code></strong></td><td>Full rollout (retry after post-batch health fail or cancel).</td></tr><tr><td><code dir="auto">applied_version != version</code> on an active allocation</td><td>Full rollout (version pending).</td></tr><tr><td>Rollout complete and job has <strong><code dir="auto">post_deploy</code></strong> hooks</td><td><strong>Lifecycle skipped</strong>; <strong><code dir="auto">post_deploy</code></strong> still runs in the global post-deploy phase at end of deploy.</td></tr><tr><td>Rollout complete and <strong>no</strong> <code dir="auto">post_deploy</code> hooks</td><td><strong>Skipped</strong> — log: <code dir="auto">deploy: skip lifecycle for job "..." (deploy complete on all allocations)</code>.</td></tr><tr><td><strong><code dir="auto">--force</code></strong></td><td>Full rollout: stage and <strong>restart</strong> all active allocations (except new ones, which still <strong>start</strong>). Skips pre-batch health; post-batch still required.</td></tr></tbody></table>
+<p><strong><code dir="auto">pre_deploy</code></strong> runs for every deployable job after plan-hash refresh and before reconcile when registered. <strong><code dir="auto">post_deploy</code></strong> runs globally at end of deploy when registered, even when allocation hashes are unchanged. <strong><code dir="auto">after_allocation_started</code></strong>, <strong><code dir="auto">after_allocation_restarted</code></strong>, <strong><code dir="auto">after_allocation_stopped</code></strong>, and <strong><code dir="auto">job_control</code></strong> run only during rollout/reconcile.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="hook-failures-stop-the-deploy-run">Hook failures stop the deploy run</h3><a class="sl-anchor-link" href="#hook-failures-stop-the-deploy-run"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Hook failures stop the deploy run”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Hook failure</th><th>Behavior</th></tr></thead><tbody><tr><td><strong><code dir="auto">pre_deploy</code></strong></td><td>Abort immediately — remaining jobs and later waves are not processed.</td></tr><tr><td><strong><code dir="auto">post_deploy</code></strong></td><td>Abort immediately — promotions already completed for that job are <strong>kept</strong> (not reverted).</td></tr><tr><td>Lifecycle, health, rsync</td><td>Abort immediately — remaining jobs are not processed. Batches that passed post-batch health stay promoted; the in-flight batch is marked <strong><code dir="auto">health_failed</code></strong> so the next deploy retries it.</td></tr></tbody></table>
+<div class="sl-heading-wrapper level-h3"><h3 id="per-batch-promote-and-deploy-completion">Per-batch promote and deploy completion</h3><a class="sl-anchor-link" href="#per-batch-promote-and-deploy-completion"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Per-batch promote and deploy completion”</span></a></div>
+<p>During rollout, kive <strong>promotes</strong> each allocation batch <strong>after <code dir="auto">after_allocation_started</code> or <code dir="auto">after_allocation_restarted</code> hooks succeed</strong> and <strong>before</strong> the health gate for that phase. Hook failure blocks promote for that batch. Post-batch health failure or cancel marks <strong>only that in-flight batch</strong> <code dir="auto">health_failed</code> (<code dir="auto">applied_hash = __kive_health_failed__</code>); earlier batches that already passed health stay <strong>promoted</strong>. Deploy-mode pre-batch health skips <code dir="auto">health_failed</code> rows so retry is not blocked by the still-unhealthy containers. Standalone <strong><code dir="auto">kive health-check</code></strong> still probes them.</p>
+<p>A job is <strong>rollout complete</strong> when all non-removed allocations are promoted (<code dir="auto">JobNeedsRollout</code> false). <strong><code dir="auto">finalizeJobDeploy</code></strong> runs an idempotent promote sweep. <strong><code dir="auto">post_deploy</code></strong> runs once globally after all sequence waves and the final metadata rsync, unless the run aborted.</p>
+<p>After a successful deploy wave, <strong><code dir="auto">promoteAllocationHash</code></strong> (or per-batch promote) sets <code dir="auto">applied_hash = pending_hash</code> and <strong><code dir="auto">hash.applied_version = allocations.version</code></strong>. A re-run of <code dir="auto">kive deploy</code> <strong>resumes <code dir="auto">health_failed</code>, unpromoted, and never-started jobs</strong> without <strong><code dir="auto">--force</code></strong>. Use <strong><code dir="auto">--force</code></strong> to roll already-promoted jobs again without a workspace change.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="allocation-version-tracking">Allocation version tracking</h2><a class="sl-anchor-link" href="#allocation-version-tracking"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Allocation version tracking”</span></a></div>
+<p>Each active allocation tracks <strong>running</strong> vs <strong>target</strong> version alongside content hashes in <strong><code dir="auto">allocation_hashes</code></strong> (<code dir="auto">alloc_id</code> primary key).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><strong><code dir="auto">applied_version</code></strong> (<code dir="auto">allocation_hashes</code>)</td><td>Last <strong>promoted</strong> (running) version on that allocation</td></tr><tr><td><strong><code dir="auto">version</code></strong> (<code dir="auto">allocations</code> table)</td><td>Target version from <strong><code dir="auto">kive build</code></strong> (<code dir="auto">job.conf</code> → <code dir="auto">jobs.version</code>)</td></tr></tbody></table>
+<p><strong>Defaults:</strong> Omitted manifest <strong><code dir="auto">version</code></strong> → <strong><code dir="auto">unknown</code></strong> in <strong><code dir="auto">job.version</code></strong>; KV and allocation fields normalize to <strong><code dir="auto">0.0.0</code></strong>. Build still requires an explicit version when the job participates in the demand graph.</p>
+<pre class="mermaid">sequenceDiagram
+  participant B as kive build
+  participant D as kive deploy
+  participant W as worker Makefile
+  Note over B,W: Per allocation across rolling batches
+  B->>B: set version from manifest
+  D->>W: start/restart/reload with CURRENT_VERSION + NEW_VERSION
+  W-->>D: lifecycle complete
+  D->>D: promote: applied_version := version
+  Note over D: Other workers may still be on old applied_version until their batch promotes</pre>
+<p><strong>Lifecycle</strong> (mirrors content hash promote):</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">First deploy:     applied_version=0.0.0   version=2.0.0</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">                  </span></span><span style="--0:#d6deeb;--1:#403f53">→ make start with CURRENT_VERSION=0.0.0 NEW_VERSION=2.0.0</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">                  </span></span><span style="--0:#d6deeb;--1:#403f53">→ promote → applied_version=2.0.0</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Upgrade:          applied_version=2.0.0   version=2.1.0</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">                  </span></span><span style="--0:#d6deeb;--1:#403f53">→ restart/reload (per restart_policy) → promote → applied_version=2.1.0</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Same version, unchanged tree: hash unchanged and `applied_version = version` → no lifecycle; **`pre_deploy`** / **`post_deploy`** still run when registered</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">Version-only bump: **`build`** updates `allocations.version`; **`deploy`** runs lifecycle when `hash.applied_version != allocations.version` even if the content hash is unchanged (typically **`reload`** when policy is **`reload`**)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="First deploy:     applied_version=0.0.0   version=2.0.0                  → make start with CURRENT_VERSION=0.0.0 NEW_VERSION=2.0.0                  → promote → applied_version=2.0.0Upgrade:          applied_version=2.0.0   version=2.1.0                  → restart/reload (per restart_policy) → promote → applied_version=2.1.0Same version, unchanged tree: hash unchanged and &#x60;applied_version = version&#x60; → no lifecycle; **&#x60;pre_deploy&#x60;** / **&#x60;post_deploy&#x60;** still run when registeredVersion-only bump: **&#x60;build&#x60;** updates &#x60;allocations.version&#x60;; **&#x60;deploy&#x60;** runs lifecycle when &#x60;hash.applied_version != allocations.version&#x60; even if the content hash is unchanged (typically **&#x60;reload&#x60;** when policy is **&#x60;reload&#x60;**)"><div></div></button></div></figure></div>
+<p>During a <strong>rolling deploy</strong>, allocations on different workers can briefly differ (<code dir="auto">applied_version</code> updated per allocation as each wave promotes).</p>
+<p><strong>Where to read versions</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Surface</th><th>Keys / fields</th></tr></thead><tbody><tr><td>Job-level KV (target)</td><td><code dir="auto">kive cat kv get kive/job/&#x3C;job> version</code></td></tr><tr><td>Catalog (per allocation)</td><td><code dir="auto">hash.applied_version</code> (running), <code dir="auto">allocations.version</code> (target) — <code dir="auto">kive cat deployments</code></td></tr><tr><td>Templates (<code dir="auto">.tpl</code>)</td><td><code dir="auto">{{ .CurrentVersion }}</code>, <code dir="auto">{{ .NewVersion }}</code> on allocation context</td></tr><tr><td>Worker <strong><code dir="auto">make</code></strong> env</td><td><code dir="auto">CURRENT_VERSION</code>, <code dir="auto">NEW_VERSION</code> on <code dir="auto">start</code> / <code dir="auto">restart</code> / <code dir="auto">reload</code></td></tr><tr><td>Hook scripts</td><td>Same env vars (plus <code dir="auto">NEW_ALLOCATIONS</code> / <code dir="auto">UPDATED_ALLOCATIONS</code> for <code dir="auto">job_control</code>)</td></tr></tbody></table>
+<p>Per-allocation KV namespace <strong><code dir="auto">kive/job/&#x3C;job>/worker/&#x3C;ip></code></strong> does <strong>not</strong> store a <strong><code dir="auto">version</code></strong> key — deploy clears any legacy copy on promote. Use job-level KV or template context <strong><code dir="auto">.NewVersion</code></strong> for the build target.</p>
+<p>Example Makefile upgrade hook:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="makefile"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">restart</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">@echo "Upgrading </span><span style="--1:#3B61B0"><span style="--0:#ECC48D">$(</span><span style="--0:#C5E478">CURRENT_VERSION</span><span style="--0:#ECC48D">)</span></span><span style="--0:#D6DEEB;--1:#403F53"> -> </span><span style="--1:#3B61B0"><span style="--0:#ECC48D">$(</span><span style="--0:#C5E478">NEW_VERSION</span><span style="--0:#ECC48D">)</span></span><span style="--0:#D6DEEB;--1:#403F53">"</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">./bin/upgrade.sh</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="restart:  @echo &#x22;Upgrading $(CURRENT_VERSION) -> $(NEW_VERSION)&#x22;  ./bin/upgrade.sh"><div></div></button></div></figure></div>
+<p>Build-time <strong><code dir="auto">version</code></strong> rules and demand <strong><code dir="auto">min_version</code></strong> / <strong><code dir="auto">max_version</code></strong> are separate — see <a href="/dev/reference/manifest#version">manifest.md</a>.</p>
+<hr>
+<p>Use <strong><code dir="auto">kive deploy --dry-run</code></strong> to see whether a real deploy would run, without rsync, lifecycle, or hash promotion:</p>
+<ol>
+<li>Stages job files under <code dir="auto">tmp/workers/</code> and refreshes plan hashes from build-time catalog content (same as deploy). Then runs <strong><code dir="auto">pre_deploy</code></strong> hooks when registered — in the same order as deploy (after hashes, before reconcile). <strong><code dir="auto">pre_deploy</code> may SSH to workers</strong> when the hook runs on allocations.</li>
+<li>Computes <strong>MD5</strong> of each active allocation’s staged tree and compares to <strong><code dir="auto">applied_hash</code></strong> in the database (rolled back afterward).</li>
+<li>Prints per job whether deploy is required and per allocation the planned action: <strong>start</strong>, <strong>restart</strong>, <strong>reload</strong>, <strong>sync</strong>, or <strong>skip</strong>. When <strong><code dir="auto">restart_globs</code></strong> or outside <strong><code dir="auto">reload_globs</code></strong> paths force a restart, the line includes <strong><code dir="auto">matched=</code></strong> with the changed paths. When <strong><code dir="auto">reload_globs</code></strong> triggers reload, <strong><code dir="auto">matched=</code></strong> lists the changed paths under the globs.</li>
+</ol>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--dry-run</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--dry-run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--jobs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">api</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--dry-run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--force</span><span style="--0:#D6DEEB;--1:#403F53">    </span><span style="--0:#919F9F;--1:#5F636F"># preview forced redeploy</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="kive deploy --dry-runkive deploy --dry-run --jobs apikive deploy --dry-run --force    # preview forced redeploy"><div></div></button></div></figure></div>
+<p>Example output when content changed since last promote:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deploy dry-run: deployment required</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deployment sequence 0:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">job "api": deploy required</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">10.0.0.1  reload  applied_hash=abc... pending_hash=def...</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">10.0.0.2  restart applied_hash=abc... pending_hash=def... matched=Makefile</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="deploy dry-run: deployment requireddeployment sequence 0:  job &#x22;api&#x22;: deploy required    10.0.0.1  reload  applied_hash=abc... pending_hash=def...    10.0.0.2  restart applied_hash=abc... pending_hash=def... matched=Makefile"><div></div></button></div></figure></div>
+<p>When everything is promoted and the job has no post_deploy hooks:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deploy dry-run: no deployment required</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deployment sequence 0:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">job "api": skip (already promoted on all allocations)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="deploy dry-run: no deployment requireddeployment sequence 0:  job &#x22;api&#x22;: skip (already promoted on all allocations)"><div></div></button></div></figure></div>
+<p>When rollout is complete but post_deploy hooks are registered:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deploy dry-run: deployment required</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">deployment sequence 0:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">job "api": post_deploy hooks only (no rollout)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="deploy dry-run: deployment requireddeployment sequence 0:  job &#x22;api&#x22;: post_deploy hooks only (no rollout)"><div></div></button></div></figure></div>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="default-deploy-path-deployjob">Default deploy path (<code dir="auto">deployJob</code>)</h2><a class="sl-anchor-link" href="#default-deploy-path-deployjob"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Default deploy path (deployJob)”</span></a></div>
+<p>For each job in a sequence wave that needs rollout (or when <strong><code dir="auto">--force</code></strong>):</p>
+<ol>
+<li><strong>Plan hashes</strong> already refreshed during the staging phase (before <strong><code dir="auto">pre_deploy</code></strong>)</li>
+<li><strong><code dir="auto">deployJob</code></strong> — rollout batches below</li>
+<li><strong><code dir="auto">finalizeJobDeploy</code></strong> — idempotent promote sweep</li>
+<li><strong>KV checkpoint</strong> after <code dir="auto">deployJob</code></li>
+</ol>
+<p>When the job has <strong>no</strong> <code dir="auto">job_control</code> commands, <strong><code dir="auto">deployJob</code></strong> runs:</p>
+<pre class="mermaid">sequenceDiagram
+  participant D as deploy
+  participant W as worker
+  participant H as health_check
+  Note over D,H: Per batch (rollout_order × max_concurrent_*)
+  D->>H: pre-batch health (deployed active)
+  H-->>D: pass
+  D->>W: rsync job files
+  alt new allocation
+    D->>W: make start (+ after_allocation_started hooks)
+  else upgraded allocation
+    D->>W: make restart or reload (+ after_allocation_restarted hooks)
+  else restart_policy never
+    Note over W: rsync only — no Makefile lifecycle
+  end
+  D->>D: promote hash + version
+  D->>H: post-batch health (wait/retry)
+  H-->>D: pass
+  Note over D: next batch or finalizeJobDeploy promote sweep</pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Phase</th><th>Path</th><th>Per-batch order</th></tr></thead><tbody><tr><td><strong>New allocations</strong></td><td><strong><code dir="auto">handleNewAllocations</code></strong></td><td>health → rsync + <strong>start</strong> → <strong><code dir="auto">after_allocation_started</code></strong> → <strong>promote</strong> → health</td></tr><tr><td><strong>Updated allocations</strong></td><td><strong><code dir="auto">handleUpdatedAllocations</code></strong></td><td>reload workers first, then restart workers; per batch: health → rsync + lifecycle → <strong><code dir="auto">after_allocation_restarted</code></strong> → <strong>promote</strong> → health</td></tr><tr><td><strong><code dir="auto">restart_policy: never</code></strong></td><td>config-only upgrades</td><td>health → rsync → <strong>promote</strong> → health (no lifecycle, no allocation hooks)</td></tr></tbody></table>
+<p>When <strong><code dir="auto">job_control</code></strong> commands exist, Makefile lifecycle is replaced by batched <strong><code dir="auto">job_control</code></strong> scripts; per batch: health → rsync → commands → <strong>promote</strong> → health. <strong><code dir="auto">finalizeJobDeploy</code></strong> is unchanged.</p>
+<p><strong>Reconcile</strong> (after plan-hash refresh and global <strong><code dir="auto">pre_deploy</code></strong>, respects <strong><code dir="auto">--jobs</code></strong> when set): per batch — health → stop + rsync → <strong><code dir="auto">after_allocation_stopped</code></strong> → promote (non-disabled) → health → cleanup. Stop hook failure <strong>aborts the entire deploy</strong> (no cleanup, no job waves).</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="makefile-lifecycle-detail">Makefile lifecycle detail</h3><a class="sl-anchor-link" href="#makefile-lifecycle-detail"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Makefile lifecycle detail”</span></a></div>
+<ol>
+<li><strong><code dir="auto">handleNewAllocations</code></strong>: Workers where <code dir="auto">applied_hash IS NULL</code> (new alloc) → per batch: health, rsync +<br>
+<code dir="auto">python3 /opt/kive/&#x3C;bucket_id>/bin/runner.py &#x3C;bucket_id> start --jobs &#x3C;job></code><br>
+in batches of <strong><code dir="auto">max_concurrent_starts</code></strong> (0 = all at once), ordered by <strong><code dir="auto">rollout_order</code></strong>.<br>
+<strong><code dir="auto">after_allocation_started</code></strong> hooks run after each batch, then <strong>promote</strong>, then <strong>health_check</strong> (wait/retry).
+Before those starts, deploy rsyncs and runs <strong><code dir="auto">make metrics-acl</code></strong> on nodes that still need a restart. Existing nodes still have the previous transport allow-list, and a spare cannot join until that list includes it. Restarting those nodes first would drop the cluster below quorum.</li>
+<li><strong><code dir="auto">handleUpdatedAllocations</code></strong>: Workers where hash or version changed → lifecycle per <strong><code dir="auto">restart_policy</code></strong> (see below) in batches of <strong><code dir="auto">max_concurrent_restarts</code></strong>, ordered by <strong><code dir="auto">rollout_order</code></strong>.<br>
+Per batch: health → rsync + <strong><code dir="auto">make restart</code></strong> / <strong><code dir="auto">make reload</code></strong> → <strong><code dir="auto">after_allocation_restarted</code></strong> hooks → <strong>promote</strong> → <strong>health_check</strong> (wait/retry) before the next batch.</li>
+<li><strong><code dir="auto">restart_policy: never</code></strong>: Per batch: health → rsync → <strong>promote</strong> → health (no Makefile targets).</li>
+<li><strong><code dir="auto">finalizeJobDeploy</code></strong>: Idempotent promote sweep for any allocation not yet promoted (e.g. disabled).</li>
+<li><strong>Global <code dir="auto">post_deploy</code></strong>: Hooks with event <code dir="auto">post_deploy</code> (job-wide wave, batched per allocation) run after all sequence waves and final metadata rsync. Each deployable job then finishes staged secret rotations: refresh <code dir="auto">sha256_once</code> for rotated sources and clear the rotate flag. The log line is <code dir="auto">password rotation applied for job</code>. A failed <strong><code dir="auto">post_deploy</code></strong> skips that finish and leaves the flag <code dir="auto">staged</code>. A job with no <code dir="auto">post_deploy</code> hook still finishes. See <a href="/dev/reference/manifest#secrets">manifest.md</a>.</li>
+</ol>
+<p>When allocations are <strong>stopped</strong> during reconcile (removed/disabled), <strong><code dir="auto">after_allocation_stopped</code></strong> hooks run once per stopped batch; <strong>cleanup runs only after hooks pass</strong>. If the job directory is already gone from <strong><code dir="auto">workspace/jobs/</code></strong> (operator deleted the job), stop hooks are skipped — there is no <code dir="auto">job.conf</code> or <code dir="auto">_hooks/</code> left to run — and reconcile still stops workers and removes deploy artifacts.</p>
+<p><strong>Makefile</strong> on the worker (under <code dir="auto">jobs/&#x3C;job>/</code>) receives <strong><code dir="auto">CURRENT_VERSION</code></strong> and <strong><code dir="auto">NEW_VERSION</code></strong> in the environment for <strong><code dir="auto">start</code></strong>, <strong><code dir="auto">restart</code></strong>, and <strong><code dir="auto">reload</code></strong>. Use them for upgrade logic (see <a href="#allocation-version-tracking">Allocation version tracking</a>):</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="makefile"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">start</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">stop</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">restart</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">reload</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="start:stop:restart:reload:"><div></div></button></div></figure></div>
+<p>Job <code dir="auto">data/</code>, <code dir="auto">logs/</code>, <code dir="auto">bin/</code>, and <code dir="auto">run/</code> on workers are excluded from rsync transfer (<code dir="auto">--exclude=jobs/*/data</code>, etc.) and protected from <code dir="auto">--delete</code> via rsync <code dir="auto">P</code> filter rules so runtime state survives <strong>rolling upgrades</strong>. <code dir="auto">run/</code> is the tmpfs for <code dir="auto">memory(true)</code> secret files. Allocation removal uses a separate reconcile cleanup that deletes <strong><code dir="auto">bin/</code></strong> and unmounts <strong><code dir="auto">run/</code></strong> (see <a href="#removed-and-disabled-allocations">Removed and disabled allocations</a>).</p>
+<p>Any job subdirectory whose name starts with <strong><code dir="auto">_</code></strong> (for example <strong><code dir="auto">_hooks/</code></strong>, <strong><code dir="auto">_prometheus/</code></strong>, <strong><code dir="auto">_docs/</code></strong>) is <strong>host-local</strong>: it is staged on the CLI host, excluded from worker rsync (<code dir="auto">--exclude=_*/</code>), and omitted from the allocation content hash so edits there do not trigger restart/reload.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="applying-changes-on-workers">Applying changes on workers</h2><a class="sl-anchor-link" href="#applying-changes-on-workers"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Applying changes on workers”</span></a></div>
+<p>Deploy runs <strong>health_check</strong> on <strong>deployed active allocations</strong> before each rollout or reconcile batch, then <strong>rsyncs</strong> and runs lifecycle when needed. A failed health gate avoids pushing new files or stopping workers when the cluster is already unhealthy. <strong><code dir="auto">--force</code> skips the pre-batch gate</strong> so an already-unhealthy job can be redeployed; <strong>post-batch</strong> health still applies after promote.</p>
+<p>Deploy and <strong><code dir="auto">kive health_check</code></strong> both use <strong>deployed active allocations</strong> (active rows with a promoted hash — <code dir="auto">hash.applied_hash IS NOT NULL</code>). New allocations (<code dir="auto">applied_hash</code> empty) are excluded until after promote. See <a href="/dev/reference/cli/health-check#relationship-to-deploy">health-check.md</a>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="unhealthy-cluster-force-or-stop-and-redeploy">Unhealthy cluster: force or stop and redeploy</h3><a class="sl-anchor-link" href="#unhealthy-cluster-force-or-stop-and-redeploy"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Unhealthy cluster: force or stop and redeploy”</span></a></div>
+<p>When the job is already unhealthy, pre-batch health blocks a normal deploy. Use <strong><code dir="auto">kive deploy --force</code></strong> to skip that gate and restart (post-batch health still required). For rolling recovery of a fully unhealthy multi-allocation job (post-health would still see unhealthy siblings), clear promoted state with <strong><code dir="auto">kive job stop --forget</code></strong>, then deploy:</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--force</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--jobs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">api</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># or:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">job</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">stop</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">api</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--forget</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deploy</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--jobs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">api</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="kive deploy --force --jobs apikive job stop api --forgetkive deploy --jobs api"><div></div></button></div></figure></div>
+<p>Forgotten allocations have empty <strong><code dir="auto">applied_hash</code></strong>, so they are not pre-health targets; deploy <strong>starts</strong> them and still requires <strong>post-batch</strong> health after promote. See <a href="/dev/reference/cli/job#unhealthy-recover-forget">job.md</a>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="what-triggers-rollout">What triggers rollout</h3><a class="sl-anchor-link" href="#what-triggers-rollout"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What triggers rollout”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Situation</th><th>Typical action</th></tr></thead><tbody><tr><td>First deploy on a worker (<code dir="auto">applied_hash</code> empty)</td><td><strong><code dir="auto">make start</code></strong></td></tr><tr><td>Pending tree differs from last promote (<code dir="auto">applied_hash ≠ pending_hash</code>)</td><td>Lifecycle per <strong><code dir="auto">restart_policy</code></strong> (below)</td></tr><tr><td>Only <strong><code dir="auto">_hooks/**</code></strong> script content changed</td><td><strong>Skip</strong> lifecycle — hooks still run from staged tree</td></tr><tr><td>Version target changed (<code dir="auto">applied_version ≠ version</code>, same tree)</td><td>Same lifecycle policy (usually <strong><code dir="auto">reload</code></strong> when policy is <code dir="auto">reload</code>)</td></tr><tr><td>Already promoted on all active allocations</td><td><strong>Skip</strong> — no rsync wave for that job</td></tr><tr><td><strong><code dir="auto">--force</code></strong></td><td>Rollout all active allocations even when hash and version match</td></tr></tbody></table>
+<p><strong>New allocations always start.</strong> No policy or flag can replace <code dir="auto">start</code> with rsync-only — use normal deploy for first boot, then tune policy for upgrades.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="default-path-makefile--runnerpy">Default path: Makefile + <code dir="auto">runner.py</code></h3><a class="sl-anchor-link" href="#default-path-makefile--runnerpy"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Default path: Makefile + runner.py”</span></a></div>
+<p>When the job has no <strong><code dir="auto">job_control</code></strong> commands, deploy calls <strong><code dir="auto">runner.py</code></strong> on the worker, which runs <strong><code dir="auto">make</code></strong> targets in the job directory:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Target</th><th>When</th></tr></thead><tbody><tr><td><strong><code dir="auto">start</code></strong></td><td>New allocation</td></tr><tr><td><strong><code dir="auto">restart</code></strong></td><td>Full recreate / stop-start (policy <strong><code dir="auto">always</code></strong> without <strong><code dir="auto">reload_globs</code></strong>, or <strong><code dir="auto">reload</code></strong> + <strong><code dir="auto">restart_globs</code></strong> match, or <strong><code dir="auto">always</code></strong> + outside <strong><code dir="auto">reload_globs</code></strong>)</td></tr><tr><td><strong><code dir="auto">reload</code></strong></td><td>Soft apply — config reload, HTTP <code dir="auto">/-/reload</code>, <code dir="auto">systemctl reload</code>, etc. (policy <strong><code dir="auto">reload</code></strong>, or <strong><code dir="auto">always</code></strong> + all changed paths match <strong><code dir="auto">reload_globs</code></strong>)</td></tr></tbody></table>
+<p>Each target receives <strong><code dir="auto">CURRENT_VERSION</code></strong> and <strong><code dir="auto">NEW_VERSION</code></strong> in the environment (see <a href="#allocation-version-tracking">Allocation version tracking</a>).</p>
+<p>Rolling batches use <strong><code dir="auto">max_concurrent_starts</code></strong> (starts) and <strong><code dir="auto">max_concurrent_restarts</code></strong> (restarts/reloads/sync), ordered by <strong><code dir="auto">rollout_order</code></strong>. Each batch runs health before rsync/lifecycle and again after promote.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="hook-scripts-_hooks">Hook scripts (<code dir="auto">_hooks/**</code>)</h3><a class="sl-anchor-link" href="#hook-scripts-_hooks"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Hook scripts (_hooks/**)”</span></a></div>
+<p>Hook scripts live under <strong><code dir="auto">_hooks/</code></strong> on the CLI host staging tree. Like every other <strong><code dir="auto">_</code></strong>-prefixed job directory, they are <strong>not</strong> rsynced to workers and do <strong>not</strong> change the allocation content hash. Edits to hook scripts alone do <strong>not</strong> trigger restart/reload — <strong><code dir="auto">pre_deploy</code></strong> and <strong><code dir="auto">post_deploy</code></strong> still run with the updated scripts on every deploy. Do <strong>not</strong> add <code dir="auto">_hooks/**</code> to <strong><code dir="auto">reload_globs</code></strong> for this behavior; it is automatic.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="restart_policy-manifest"><code dir="auto">restart_policy</code> (manifest)</h3><a class="sl-anchor-link" href="#restart_policy-manifest"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “restart_policy (manifest)”</span></a></div>
+<p>Set in <strong><code dir="auto">job.conf</code></strong>. Default <strong><code dir="auto">always</code></strong>. Applies to <strong>updated</strong> allocations only.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Value</th><th>After rsync</th><th>Makefile</th></tr></thead><tbody><tr><td><strong><code dir="auto">always</code></strong></td><td>Recreate or full restart</td><td><code dir="auto">make restart</code> (see <strong><code dir="auto">reload_globs</code></strong>)</td></tr><tr><td><strong><code dir="auto">reload</code></strong></td><td>Soft apply when possible</td><td><code dir="auto">make reload</code> (see <strong><code dir="auto">restart_globs</code></strong>)</td></tr><tr><td><strong><code dir="auto">never</code></strong></td><td>Files only</td><td>— (rsync + promote)</td></tr></tbody></table>
+<p>Example — Prometheus picks up rule and config changes without restarting the process when only non-critical files change:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">restart_policy("reload");</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="restart_policy(&#x22;reload&#x22;);"><div></div></button></div></figure></div>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="makefile"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">reload</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#82AAFF;--1:#3B61B0">curl</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-sf</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-X</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">POST</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">http</span><span style="--0:#D6DEEB;--1:#403F53">://127.0.0.1:</span><span style="--1:#3B61B0"><span style="--0:#ECC48D">$(</span><span style="--0:#C5E478">PROM_PORT</span><span style="--0:#ECC48D">)</span></span><span style="--0:#D6DEEB;--1:#403F53">/-/reload</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="reload:  curl -sf -X POST http://127.0.0.1:$(PROM_PORT)/-/reload"><div></div></button></div></figure></div>
+<p>Prometheus needs <strong><code dir="auto">--web.enable-lifecycle</code></strong>. See <a href="/dev/guides/prometheus">guides/prometheus.md</a>.</p>
+<p>Stateful jobs (databases, queues) usually keep <strong><code dir="auto">always</code></strong>. Stateless HTTP services and monitoring stacks often use <strong><code dir="auto">reload</code></strong>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="restart_globs-manifest-with-reload-only"><code dir="auto">restart_globs</code> (manifest, with <code dir="auto">reload</code> only)</h3><a class="sl-anchor-link" href="#restart_globs-manifest-with-reload-only"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “restart_globs (manifest, with reload only)”</span></a></div>
+<p>Optional list of <strong>job-relative globs</strong> (<code dir="auto">*</code>, <code dir="auto">?</code>, <code dir="auto">**</code> — gitignore-style). <strong><code dir="auto">kive build</code></strong> rejects <strong><code dir="auto">restart_globs</code></strong> unless <strong><code dir="auto">restart_policy</code></strong> is <strong><code dir="auto">reload</code></strong>.</p>
+<p>Kive stores <strong>per-file digests</strong> on each allocation in <strong><code dir="auto">allocation_file_hashes</code></strong> (<code dir="auto">alloc_id</code> + job-relative <code dir="auto">path</code>): <code dir="auto">pending_hash</code> / <code dir="auto">applied_hash</code> for the last staged and rolled-out trees. On upgrade it diffs those maps:</p>
+<pre class="mermaid">flowchart TD
+  A[Content or version changed?] -->|no| SKIP[Skip lifecycle]
+  A -->|yes| NEW{New allocation?}
+  NEW -->|yes| START[make start]
+  NEW -->|no| POL{restart_policy}
+  POL -->|never| RSYNC[rsync + promote only]
+  POL -->|always| RG{All changed paths match reload_globs?}
+  RG -->|yes| RELOAD1[make reload]
+  RG -->|no| RESTART1[make restart]
+  POL -->|reload| RG2{Any changed path matches restart_globs?}
+  RG2 -->|yes| RESTART2[make restart]
+  RG2 -->|no| RELOAD2[make reload]</pre>
+<ul>
+<li>If <strong>any changed path</strong> matches a glob → <strong><code dir="auto">make restart</code></strong></li>
+<li>Otherwise → <strong><code dir="auto">make reload</code></strong></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Changed files</th><th><code dir="auto">restart_globs</code></th><th>Result</th></tr></thead><tbody><tr><td><code dir="auto">rules/alerts.yaml</code></td><td><code dir="auto">["prometheus.yml", "Makefile"]</code></td><td>reload</td></tr><tr><td><code dir="auto">Makefile</code></td><td>same</td><td>restart</td></tr><tr><td>Version bump only (no file diff)</td><td>any</td><td>reload</td></tr><tr><td>No promoted file manifest yet</td><td>any</td><td>reload (conservative default)</td></tr></tbody></table>
+<p>Example — reload for most edits, restart when compose or binaries change:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">restart_policy("reload");</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">restart_globs(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">"docker-compose.yml",</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">"docker-compose.yml.tpl",</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">"Dockerfile",</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">"bin/**"</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="  restart_policy(&#x22;reload&#x22;);  restart_globs(    &#x22;docker-compose.yml&#x22;,    &#x22;docker-compose.yml.tpl&#x22;,    &#x22;Dockerfile&#x22;,    &#x22;bin/**&#x22;  );"><div></div></button></div></figure></div>
+<p>Dry-run shows which paths triggered restart:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">10.0.0.3  restart applied_hash=... pending_hash=... matched=Makefile,bin/app</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">10.0.0.4  reload  applied_hash=... pending_hash=...</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="10.0.0.3  restart applied_hash=... pending_hash=... matched=Makefile,bin/app10.0.0.4  reload  applied_hash=... pending_hash=..."><div></div></button></div></figure></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="reload_globs-manifest-with-always-only"><code dir="auto">reload_globs</code> (manifest, with <code dir="auto">always</code> only)</h3><a class="sl-anchor-link" href="#reload_globs-manifest-with-always-only"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “reload_globs (manifest, with always only)”</span></a></div>
+<p>Optional list of <strong>job-relative globs</strong> (<code dir="auto">*</code>, <code dir="auto">?</code>, <code dir="auto">**</code> — gitignore-style). <strong><code dir="auto">kive build</code></strong> rejects <strong><code dir="auto">reload_globs</code></strong> unless <strong><code dir="auto">restart_policy</code></strong> is <strong><code dir="auto">always</code></strong>. <strong><code dir="auto">restart_globs</code></strong> and <strong><code dir="auto">reload_globs</code></strong> cannot both be set on the same job.</p>
+<p>Kive stores <strong>per-file digests</strong> on each allocation in <strong><code dir="auto">allocation_file_hashes</code></strong> (<code dir="auto">alloc_id</code> + job-relative <code dir="auto">path</code>): <code dir="auto">pending_hash</code> / <code dir="auto">applied_hash</code> for the last staged and rolled-out trees. On upgrade it diffs those maps:</p>
+<ul>
+<li>If <strong>every changed path</strong> matches a glob → <strong><code dir="auto">make reload</code></strong></li>
+<li>If <strong>any changed path</strong> is outside the globs → <strong><code dir="auto">make restart</code></strong></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Changed files</th><th><code dir="auto">reload_globs</code></th><th>Result</th></tr></thead><tbody><tr><td><code dir="auto">jenkins-files/config.yaml</code></td><td><code dir="auto">["jenkins-files/**"]</code></td><td>reload</td></tr><tr><td><code dir="auto">jenkins-files/config.yaml</code> + <code dir="auto">Makefile</code></td><td>same</td><td>restart</td></tr><tr><td>Version bump only (no file diff)</td><td>any</td><td>reload</td></tr><tr><td>No promoted file manifest yet</td><td>any</td><td>restart (conservative default)</td></tr></tbody></table>
+<p>Example — restart when binaries or compose change, reload when only Jenkins config changes:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">restart_policy("always");</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">  </span></span><span style="--0:#d6deeb;--1:#403f53">reload_globs("jenkins-files/**");</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="  restart_policy(&#x22;always&#x22;);  reload_globs(&#x22;jenkins-files/**&#x22;);"><div></div></button></div></figure></div>
+<p>Dry-run shows which paths triggered reload or restart:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">10.0.0.3  restart applied_hash=... pending_hash=... matched=Makefile</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">10.0.0.4  reload  applied_hash=... pending_hash=... matched=jenkins-files/config.yaml</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="10.0.0.3  restart applied_hash=... pending_hash=... matched=Makefile10.0.0.4  reload  applied_hash=... pending_hash=... matched=jenkins-files/config.yaml"><div></div></button></div></figure></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="config-only-push-restart_policy-never">Config-only push (<code dir="auto">restart_policy: never</code>)</h3><a class="sl-anchor-link" href="#config-only-push-restart_policy-never"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Config-only push (restart_policy: never)”</span></a></div>
+<p>Set <strong><code dir="auto">restart_policy: never</code></strong> in <strong><code dir="auto">job.conf</code></strong> to rsync and promote without <strong><code dir="auto">start</code></strong>, <strong><code dir="auto">restart</code></strong>, or <strong><code dir="auto">reload</code></strong> on upgrades. Deploy runs per-batch health → rsync → promote → health. <strong>New allocations still start</strong> on first deploy — there is no rsync-only substitute for <strong><code dir="auto">start</code></strong>.</p>
+<p>Use when the process reads files directly from disk, or when you will run <strong><code dir="auto">kive job run &#x3C;job> --target reload</code></strong> yourself afterward.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">restart_policy("never");</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="restart_policy(&#x22;never&#x22;);"><div></div></button></div></figure></div>
+<p>Dry-run reports <strong><code dir="auto">sync</code></strong> for these allocations.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="job_control-custom-lifecycle"><code dir="auto">job_control</code> (custom lifecycle)</h3><a class="sl-anchor-link" href="#job_control-custom-lifecycle"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “job_control (custom lifecycle)”</span></a></div>
+<p>If the manifest registers <strong><code dir="auto">job_control</code></strong>, default <strong><code dir="auto">start</code> / <code dir="auto">restart</code> / <code dir="auto">reload</code></strong> are <strong>not</strong> used. Your script receives <strong><code dir="auto">NEW_ALLOCATIONS</code></strong>, <strong><code dir="auto">UPDATED_ALLOCATIONS</code></strong>, <strong><code dir="auto">CURRENT_VERSION</code></strong>, and <strong><code dir="auto">NEW_VERSION</code></strong> — implement canary, blue/green, or sync logic there. See <a href="/dev/reference/hook-api">hook-api.md</a>.</p>
+<p><strong><code dir="auto">restart_policy</code></strong>, <strong><code dir="auto">restart_globs</code></strong>, and <strong><code dir="auto">reload_globs</code></strong> do not apply on this path.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="staging-and-rsync">Staging and rsync</h2><a class="sl-anchor-link" href="#staging-and-rsync"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Staging and rsync”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="staging-tmpworkersworker_ip">Staging (<code dir="auto">tmp/workers/&#x3C;worker_ip>/</code>)</h3><a class="sl-anchor-link" href="#staging-tmpworkersworker_ip"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Staging (tmp/workers/&#x3C;worker_ip>/)”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Path</th><th>Content</th></tr></thead><tbody><tr><td><code dir="auto">worker.json</code></td><td><code dir="auto">bucket_id</code>, <code dir="auto">worker_id</code>, labels, <code dir="auto">generation</code></td></tr><tr><td><code dir="auto">jobs.json</code></td><td>Active jobs on this worker (removed jobs omitted)</td></tr><tr><td><code dir="auto">bin/runner.py</code>, <code dir="auto">bin/worker.py</code></td><td>Embedded helpers</td></tr><tr><td><code dir="auto">bin/apply_iptables</code></td><td>Present when <strong><code dir="auto">iptables(true)</code></strong> in <strong><code dir="auto">workspace/bucket.conf</code></strong></td></tr><tr><td><code dir="auto">etc/iptables.rules</code></td><td>Present when <strong><code dir="auto">iptables(true)</code></strong> — per-worker <code dir="auto">iptables-restore</code> fragment from port <strong><code dir="auto">protocol</code></strong> / <strong><code dir="auto">exposure</code></strong></td></tr><tr><td><code dir="auto">jobs/&#x3C;job>/</code></td><td>Copy of <code dir="auto">job_files</code> + rendered <code dir="auto">.tpl</code> + <code dir="auto">certs/</code></td></tr></tbody></table>
+<div class="sl-heading-wrapper level-h3"><h3 id="rsync">Rsync</h3><a class="sl-anchor-link" href="#rsync"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Rsync”</span></a></div>
+<ul>
+<li>From the bucket directory on the CLI host to <strong><code dir="auto">agent@&#x3C;worker>:/opt/kive/&#x3C;bucket_id>/</code></strong> (user from <code dir="auto">kive.conf</code>).</li>
+<li><strong>Staging rsync</strong>: per rollout/reconcile batch via <strong><code dir="auto">syncWorkerFiles</code></strong> (filter includes only jobs in that batch).</li>
+<li><strong>Certificate rsync</strong>: before the job sync, kive creates each selected job’s worker-side <strong><code dir="auto">certs/</code></strong> directory if needed. The job-tree pass excludes and protects that directory; a second filtered pass updates only its contents with <strong><code dir="auto">--inplace</code></strong> and deletes obsolete certificate files. This preserves the directory inode used by live bind mounts while refreshing PEM bytes.</li>
+<li><strong>Final metadata rsync</strong>: one pass on <strong>all catalog workers</strong> — refreshes <strong><code dir="auto">jobs.json</code></strong> and <strong><code dir="auto">bin/</code></strong> (and <strong><code dir="auto">etc/</code></strong> when iptables is enabled). Job trees untouched. Runs even after soft cancel. <strong><code dir="auto">worker.json</code></strong> is included only when every job in the run skipped or deployed successfully (health failures / cancel count as unclean; remotes keep the previous <code dir="auto">worker.json</code> and catalog <strong><code dir="auto">generation</code></strong> is reverted). Mid-rollout job rsync never transfers <code dir="auto">worker.json</code>.</li>
+<li>When <strong><code dir="auto">iptables(true)</code></strong>, after metadata rsync each worker runs <strong><code dir="auto">/opt/kive/&#x3C;bucket_id>/bin/apply_iptables &#x3C;bucket_id></code></strong>, which loads <strong><code dir="auto">etc/iptables.rules</code></strong> into a bucket-scoped chain (<code dir="auto">KIVE_&#x3C;id></code>). Missing <code dir="auto">iptables</code> / <code dir="auto">iptables-restore</code> on the worker fails that deploy step.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="templates-tpl">Templates (<code dir="auto">.tpl</code>)</h3><a class="sl-anchor-link" href="#templates-tpl"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Templates (.tpl)”</span></a></div>
+<p>Files under <code dir="auto">jobs/&#x3C;job>/</code> ending in <strong><code dir="auto">.tpl</code></strong> are rendered at staging time. Full reference: <a href="/dev/reference/templates">templates.md</a>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="prometheus-job-staging">Prometheus job staging</h3><a class="sl-anchor-link" href="#prometheus-job-staging"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Prometheus job staging”</span></a></div>
+<p>When the staged job ships <strong><code dir="auto">prometheus.yml</code></strong> or <strong><code dir="auto">prometheus.yml.tpl</code></strong>, kive assembles monitoring artifacts <strong>before</strong> rsync (from <strong><code dir="auto">job_files</code></strong>, not from <code dir="auto">kive/prometheus</code> KV except scrape expansion):</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Output (under <code dir="auto">jobs/kive_prometheus/</code> on worker)</th><th>Source</th></tr></thead><tbody><tr><td><code dir="auto">rules/&#x3C;kive_job>/*.yaml</code></td><td>Each job’s <code dir="auto">_prometheus/alerts/</code> (as authored, including <code dir="auto">annotations.runbook</code>), only if the job has ≥1 non-removed allocation (active or disabled)</td></tr><tr><td><code dir="auto">rules/kive/certs.yaml</code></td><td>Embedded cert alert rules when server config exists</td></tr><tr><td><code dir="auto">prometheus.yml</code> (rendered)</td><td>Template with <code dir="auto">{{ scrapeConfigs }}</code> / <code dir="auto">{{ ruleFiles }}</code></td></tr></tbody></table>
+<p>Runbooks and Observe dashboard plugins stay in the kive catalog; they are not copied onto the Prometheus worker.</p>
+<p><strong><code dir="auto">{{ scrapeConfigs }}</code></strong> reads scrape KV (<code dir="auto">kive/prometheus/scrape*</code>), expands <code dir="auto">kive:port/*</code> using <strong>active</strong> allocations, and <strong>skips</strong> jobs that would expand to zero targets (does not fail the whole render).</p>
+<p><strong><code dir="auto">{{ ruleFiles }}</code></strong> lists assembled alert paths for jobs with ≥1 <strong>non-removed</strong> allocation (active or disabled), matching deploy assemble.</p>
+<p>After deploy <strong>commits</strong>, kive <strong>best-effort</strong> pushes cert expiry metrics via Prometheus remote write (see <a href="/dev/reference/certs#prometheus-metrics-optional">certs.md</a>).</p>
+<p>Details: <a href="/dev/guides/prometheus">prometheus.md</a>.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="removed-and-disabled-allocations">Removed and disabled allocations</h2><a class="sl-anchor-link" href="#removed-and-disabled-allocations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Removed and disabled allocations”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>State</th><th>Behavior</th></tr></thead><tbody><tr><td><strong><code dir="auto">removed=1</code></strong> (worker/job dropped at build)</td><td>If previously deployed: <strong>stop</strong>, then remove deployed job files on the worker, including <strong><code dir="auto">bin/</code></strong> (<strong><code dir="auto">data/</code></strong> and <strong><code dir="auto">logs/</code></strong> are left in place for redeploy). Local staging under <code dir="auto">tmp/workers/&#x3C;ip>/jobs/&#x3C;job>/</code> is removed. File rules are skipped when that job is absent from the staged tree, so <code dir="auto">chown</code> does not run on paths rsync just deleted. Workers removed from <strong><code dir="auto">workers.conf</code></strong>: after all their removed allocations are processed, <strong><code dir="auto">rm -rf /opt/kive/&#x3C;bucket_id>/</code></strong>. Unreachable removed workers are assumed dead (logged, deploy continues).</td></tr><tr><td><strong><code dir="auto">disabled=1</code></strong></td><td>Excluded from start/restart/reload/rsync targets; <strong>stop on every deploy</strong> during reconcile (even if <code dir="auto">applied_hash</code> is empty), <strong>before</strong> any hash/version promote; <strong>keep</strong> deployed job files, KV, and hash/version state. Content and version changes are still <strong>staged, hashed, and promoted</strong> on deploy (rollout shows <code dir="auto">disabled</code> or <code dir="auto">disabled_restart</code> in <code dir="auto">kive cat deployments</code>). After re-enable (<code dir="auto">kive build</code> clears <code dir="auto">disabled.conf</code>), deploy <strong>starts</strong> the allocation via <code dir="auto">GetNewAllocations</code>.</td></tr></tbody></table>
+<p>Redeploying the same job on the same worker reuses existing <strong><code dir="auto">data/</code></strong> and <strong><code dir="auto">logs/</code></strong> (rsync excludes those paths); <strong><code dir="auto">bin/</code></strong> is recreated by <strong><code dir="auto">make start</code></strong>. <strong><code dir="auto">deploy</code></strong> deletes the allocation <strong>hash row</strong> when reconciling <strong><code dir="auto">removed=1</code></strong> allocations (even if the job is skipped from rollout), so a later redeploy treats it as a <strong>new</strong> rollout (<code dir="auto">make start</code>) while worker <strong><code dir="auto">data/</code></strong> and <strong><code dir="auto">logs/</code></strong> remain. After <strong><code dir="auto">build</code></strong>, kive best-effort refreshes <strong><code dir="auto">pending_hash</code></strong> so content/KV changes show as pending rollout before <strong><code dir="auto">deploy</code></strong> promotes (<code dir="auto">applied_hash = pending_hash</code>) and applies lifecycle.</p>
+<p>When reconcile finishes and a job has <strong>no non-removed allocations</strong> (every row <code dir="auto">removed=1</code>), deploy purges all job-scoped KV namespaces. Jobs with <strong>disabled-only</strong> allocations retain KV. <strong><code dir="auto">kive build</code></strong> also clears build-owned namespaces when the job is inactive. Run <strong><code dir="auto">kive gc</code></strong> to delete worker <strong><code dir="auto">jobs/&#x3C;job>/</code></strong> trees and purge removed allocation rows from the catalog.</p>
+<p><strong>Stop concurrency:</strong> Catalog jobs honor <strong><code dir="auto">max_concurrent_stops</code></strong> (<strong>0</strong> / unset = all stop targets in one parallel batch). Off-catalog jobs always stop all workers in one batch. Each stop batch runs health before stop and again after promote.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="pre_deploy-and-post_deploy"><code dir="auto">pre_deploy</code> and <code dir="auto">post_deploy</code></h2><a class="sl-anchor-link" href="#pre_deploy-and-post_deploy"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “pre_deploy and post_deploy”</span></a></div>
+<ul>
+<li>Registered in manifest with <code dir="auto">executed_on</code>: <code dir="auto">pre_deploy</code> / <code dir="auto">post_deploy</code>.</li>
+<li>Run via <strong><code dir="auto">hooks</code></strong> on the CLI host (Python or Bun).</li>
+<li><strong><code dir="auto">pre_deploy</code></strong>: runs for every deployable job <strong>after plan-hash refresh and before reconcile</strong> (respects <strong><code dir="auto">--jobs</code></strong> filter). Plan hashes are computed from build-time staged content; KV writes in <code dir="auto">pre_deploy</code> do not affect template rendering or hashes for the current deploy.</li>
+<li><strong><code dir="auto">post_deploy</code></strong>: runs <strong>globally at end of deploy</strong> for every deployable job with hooks registered, even when lifecycle was skipped. Skipped when the run aborted (lifecycle/health/rsync failure, <strong><code dir="auto">pre_deploy</code></strong> failure, reconcile stop-hook failure, or soft cancel).</li>
+<li><strong><code dir="auto">pre_deploy</code> failure</strong>: <strong>stops the deploy run</strong> immediately (reconcile and waves are not processed).</li>
+<li><strong><code dir="auto">post_deploy</code> failure</strong>: <strong>stops the deploy run</strong> immediately; promotions already completed are <strong>kept</strong> (not reverted). Staged secret rotation for that job is left <code dir="auto">staged</code>.</li>
+<li>After a successful <strong><code dir="auto">post_deploy</code></strong>, or immediately when the job has no <strong><code dir="auto">post_deploy</code></strong> hook, deploy finishes staged secret rotations. See <a href="/dev/reference/manifest#secrets">manifest.md</a>.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="kv-checkpoint">KV checkpoint</h3><a class="sl-anchor-link" href="#kv-checkpoint"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “KV checkpoint”</span></a></div>
+<p>Hooks can write to the in-memory KV store (e.g. connection strings for templates). After each job’s global <strong><code dir="auto">pre_deploy</code></strong> phase and after each job’s <strong><code dir="auto">deployJob</code></strong>, kive flushes pending KV changes into the <strong>deploy transaction</strong> via <strong><code dir="auto">kv.PersistToSessionTransaction</code></strong>.</p>
+<p>Those writes commit when deploy commits (including <strong>partial deploy</strong> — successful jobs persist even if a later job fails and remaining jobs are not started). If deploy aborts before commit, KV checkpoint writes roll back with the rest of the catalog state.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="partial-deploy-and-retry">Partial deploy and retry</h2><a class="sl-anchor-link" href="#partial-deploy-and-retry"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Partial deploy and retry”</span></a></div>
+<ol>
+<li>Job A succeeds → content hashes and <strong><code dir="auto">applied_version</code></strong> <strong>promoted</strong>.</li>
+<li>Job B fails mid-rollout (e.g. health on batch 2) → batch 1 allocations stay <strong>promoted</strong>; batch 2 is marked <strong><code dir="auto">health_failed</code></strong>; later batches of B are not started; <strong>later jobs are not started</strong>.</li>
+<li>Global <strong><code dir="auto">post_deploy</code></strong> is <strong>skipped</strong> (the run aborted).</li>
+<li>Transaction still <strong>commits</strong>; command returns <strong><code dir="auto">deploy failed</code></strong> with errors.</li>
+<li>Fix and run <strong><code dir="auto">kive deploy</code></strong> again:
+<ul>
+<li>Job A: lifecycle skipped; <strong><code dir="auto">post_deploy</code></strong> runs again when hooks registered.</li>
+<li>Job B: resumes rollout from <strong><code dir="auto">health_failed</code></strong> and unpromoted allocations (restart, not skipped as deploy-complete).</li>
+<li>Jobs after B that never started: full rollout.</li>
+</ul>
+</li>
+</ol>
+<p>Use <strong><code dir="auto">kive deploy --force</code></strong> to redeploy promoted jobs without a workspace change (skips <strong>pre-batch</strong> health; <strong>post-batch</strong> still applies). For a clean <strong>start</strong> after clearing promoted state, use <strong><code dir="auto">kive job stop --forget</code></strong> then <strong><code dir="auto">kive deploy</code></strong>.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="generation"><code dir="auto">generation</code></h2><a class="sl-anchor-link" href="#generation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “generation”</span></a></div>
+<p>At the start of every deploy (after prerequisites), <strong><code dir="auto">bucket.generation</code></strong> increments once in the open transaction before global <strong><code dir="auto">pre_deploy</code></strong> and reconcile (for in-run logs / staging). The bump is <strong>persisted</strong> only when every job in the run skipped or deployed successfully; unclean or cancelled runs <strong>revert</strong> it before commit so remotes stay matched. Workers receive the new value in <strong><code dir="auto">worker.json</code></strong> only on that clean path.</p>
+<p><strong><code dir="auto">kive deploy --dry-run</code></strong> never bumps <strong><code dir="auto">generation</code></strong>.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="configuration">Configuration</h2><a class="sl-anchor-link" href="#configuration"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configuration”</span></a></div>
+<p>Uses <strong><code dir="auto">kive.conf</code></strong> at the bucket root (SSH user, key file under <code dir="auto">secrets/</code>, sudo for remote rsync). See <a href="/dev/reference/configuration">configuration.md</a>.</p>
+<p>Worker key path: <strong><code dir="auto">secrets/&#x3C;ssh_key></code></strong> relative to the bucket root.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="inspect-state">Inspect state</h2><a class="sl-anchor-link" href="#inspect-state"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Inspect state”</span></a></div>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">cat</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">allocations</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">cat</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">deployments</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">cat</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">jobs</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">kive</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">info</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="kive cat allocationskive cat deploymentskive cat jobskive info"><div></div></button></div></figure></div>
+<p>Plan hash state lives in <strong><code dir="auto">allocation_hashes</code></strong> (keyed by <code dir="auto">alloc_id</code>). <strong><code dir="auto">kive cat deployments</code></strong> shows <strong><code dir="auto">pending_hash</code></strong>, <strong><code dir="auto">applied_hash</code></strong>, versions, and rollout (<code dir="auto">removed</code>, <code dir="auto">disabled</code>, or hash-derived <code dir="auto">new</code> / <code dir="auto">restart</code> / <code dir="auto">promoted</code> / <code dir="auto">health_failed</code>). Use <strong><code dir="auto">--active</code></strong> to see only allocations deploy would target.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="common-failures">Common failures</h2><a class="sl-anchor-link" href="#common-failures"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Common failures”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Symptom</th><th>Likely cause</th></tr></thead><tbody><tr><td>SSH / rsync errors</td><td>Wrong key, firewall, worker down, sudo needed (<code dir="auto">ssh.use_sudo=true</code>)</td></tr><tr><td><code dir="auto">deploy: skip job</code> on first deploy</td><td>Run <code dir="auto">build</code> first; allocation should have no hash row until first successful promote</td></tr><tr><td><code dir="auto">deploy: skip job</code> after workspace edit</td><td>Run <strong><code dir="auto">kive build</code></strong> then <strong><code dir="auto">kive deploy</code></strong>; build best-effort refreshes plan hashes, and deploy refreshes again before the skip check</td></tr><tr><td>Job not staging</td><td><code dir="auto">pre_deploy</code> failed or <code dir="auto">JobNeedsRollout</code> false</td></tr><tr><td>Template panic</td><td>KV key missing; namespace not allowed in <code dir="auto">.tpl</code></td></tr><tr><td><code dir="auto">health check failed</code></td><td><code dir="auto">health_check</code> command returned non-zero</td></tr><tr><td>Stale files on worker</td><td>Deploy removes deployed job files and <strong><code dir="auto">bin/</code></strong> on dealloc (keeps <code dir="auto">data/</code>/<code dir="auto">logs/</code>); GC deletes remaining runtime dirs; rolling-upgrade rsync never touches <code dir="auto">bin/</code></td></tr></tbody></table>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="related">Related</h2><a class="sl-anchor-link" href="#related"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Related”</span></a></div>
+<ul>
+<li><a href="/dev/reference/cli/build">build.md</a> — catalog and sequences</li>
+<li><a href="/dev/reference/templates">templates.md</a> — <code dir="auto">.tpl</code> rendering</li>
+<li><a href="/dev/reference/kv/namespaces">KV namespaces</a> · <a href="/dev/reference/kv/persistence">KV persistence</a></li>
+<li><a href="/dev/reference/cli/hooks">hooks.md</a> · <a href="/dev/reference/hook-api">hook-api.md</a></li>
+<li><a href="/dev/guides/disable-and-drain">disable and drain</a> — disable/re-enable</li>
+<li><a href="/dev/guides/rolling-deploy">rolling-deploy</a> — <code dir="auto">max_concurrent_restarts</code>, version upgrades</li>
+<li><a href="/dev/guides/debugging-deploy">debugging-deploy.md</a> — dry-run, <code dir="auto">cat deployments</code>, failures</li>
+<li><a href="/dev/reference/cli/health-check">health-check.md</a> — standalone health checks</li>
+<li><a href="/dev/reference/cli/job">job.md</a> — manual start/stop/restart/reload</li>
+<li><a href="/dev/reference/cli/gc">gc.md</a> — purge removed allocations</li>
+</ul></div><footer class="sl-flex astro-xhxjzfa7"><div class="meta sl-flex astro-xhxjzfa7"></div><div class="pagination-links print:hidden astro-jgq3vlii" dir="ltr"><a href="/dev/reference/cli/worker/" rel="prev" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-jgq3vlii">Previous<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">CLI worker</span></span></a><a href="/dev/reference/cli/health-check/" rel="next" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-jgq3vlii">Next<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">CLI health check</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
