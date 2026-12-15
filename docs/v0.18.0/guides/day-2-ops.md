@@ -116,9 +116,10 @@ Check TLS expiry (CA + job leaf certs). CA **`expired`** blocks **`kive build`**
 ```bash
 kive cat certs
 kive cat certs --jobs api,postgres
+kive certs rotate-ca status
 ```
 
-See [certs.md](/reference/certs#ca-expiry-warning-vs-error).
+The bucket signing CA is not auto-renewed at build time. When **`status`** is **`expiring`** or **`expired`**, plan **`kive certs rotate-ca`** (`prepare` → build → deploy → `activate` → build → deploy → `cleanup`). If the CA is already expired, run **`prepare`** and **`activate`** back to back before the next build. See [CA expiry](/reference/certs#ca-expiry-warning-vs-error) and [CLI certs](/reference/cli/certs).
 
 Read one KV key:
 

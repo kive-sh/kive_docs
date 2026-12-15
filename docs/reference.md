@@ -25,7 +25,7 @@ For step-by-step learning, start with the [tutorial](/start/). For workflows, se
 | [resources-and-placement](/reference/resources-and-placement) | Memory, CPU bounds vs reservations, selectors, worker capacity |
 | [deployment-sequence](/reference/deployment-sequence) | Deployment priority, demands, `deployment_seq`, and `deployment_order` |
 | [templates](/reference/templates) | `.tpl` rendering at deploy |
-| [certs](/reference/certs) | TLS CA and job certificates |
+| [certs](/reference/certs) | TLS CA and job certificates; [CLI rotate-ca](/reference/cli/certs) |
 
 ## Project
 
@@ -55,6 +55,7 @@ For step-by-step learning, start with the [tutorial](/start/). For workflows, se
 | [cli/commands](/reference/cli/commands) | Full CLI index |
 | [cli/build](/reference/cli/build) | `kive build` |
 | [cli/deploy](/reference/cli/deploy) | `kive deploy` |
+| [cli/certs](/reference/cli/certs) | `kive certs rotate-ca` |
 | [cli/health-check](/reference/cli/health-check) | `kive health_check` |
 | [cli/hooks](/reference/cli/hooks) | Hook events, `kive hooks` |
 | [cli/job](/reference/cli/job) | `kive job` |

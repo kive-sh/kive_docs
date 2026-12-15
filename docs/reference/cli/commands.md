@@ -69,10 +69,17 @@ Manual lifecycle on workers (requires prior deploy; validates `worker.json` / `g
 | `kive job create <job>` | Scaffold `workspace/jobs/<job>/`, optionally with operator-owned Compose/systemd/Quadlet lifecycle files, or copy from `templates/` | [job.md](/reference/cli/job) |
 | `kive job sign generate-ca-cert` | Generate the configured vendor signing CA under `secrets/` | [job.md](/reference/cli/job#vendor-job-signing) |
 | `kive job sign <job>` | Sign the job’s source paths and bytes | [job.md](/reference/cli/job#vendor-job-signing) |
-| `kive secrets rotate <job>` | Set each `rotate` flag to `requested` for the next deploy | [below](#kive-secrets-rotate) |
-| `kive certs rotate-ca` | Prepare, activate, abort, or clean up bucket TLS CA rotation | [below](#kive-certs-rotate-ca) |
 
 Common flags: `--allocations ip,...`, `--health_check` (start/stop/restart/run), `--forget` (stop only).
+
+## Certs and secrets
+
+Bucket TLS CA rotation and manifest secret rotation (local bucket only unless noted).
+
+| Command | Summary | Details |
+|---------|---------|---------|
+| `kive certs rotate-ca` | Prepare, activate, abort, or clean up bucket TLS CA rotation | [certs.md](/reference/cli/certs) |
+| `kive secrets rotate <job>` | Set each `rotate` flag to `requested` for the next deploy | [below](#kive-secrets-rotate) |
 
 ## Hooks (hooks & CLI)
 
@@ -213,18 +220,10 @@ Sets each `rotate("…")` flag in the job's `secrets` block to `requested`. A fl
 ## `kive certs rotate-ca`
 
 ```bash
-kive certs rotate-ca status
-kive certs rotate-ca prepare
-kive certs rotate-ca activate
-kive certs rotate-ca abort
-kive certs rotate-ca cleanup [--retire]
+kive certs rotate-ca status|prepare|activate|abort|cleanup [--retire]
 ```
 
-Rotates the bucket TLS signing CA (`secrets/ca.crt` / `ca.key`) in place. The command edits `secrets/` only. It does not run **`kive build`** or **`kive deploy`**, and it does not need a current build (`data/kive`). There is no server route. **`kive push` does not upload CA keys**, so this does not rotate a bucket hosted on **`kive server`** — run it on that bucket's own `secrets/`. It does not rotate a vendor job-signing CA.
-
-**`prepare`** mints `secrets/ca.next.crt` and `secrets/ca.next.key` (`0600`) and appends the public PEM to `secrets/ca-trust.crt`. The signing pair stays put. **`activate`** then replaces `secrets/ca.crt` and `ca.key` and deletes the pending files. The previous public CA stays in the trust bundle until **`cleanup`**. **`cleanup`** drops expired non-signer CAs. **`--retire`** also drops still-valid old CAs, but only when every generated leaf in KV is signed by the current signer (external leaves are ignored).
-
-Between phases, run **`kive build`** and **`kive deploy`** so every allocation trusts the new CA before leaves switch. If the signing CA is already expired, build fails; run **`prepare`** and **`activate`** back to back, then build and deploy. Full sequence, hot reload, and the trust gap: [certs.md](/reference/certs#rotating-the-ca-zero-downtime).
+See [certs.md](/reference/cli/certs) and [Rotating the CA](/reference/certs#rotating-the-ca-zero-downtime).
 
 ---
 
