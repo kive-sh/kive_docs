@@ -95,7 +95,7 @@ If you set **`use_sudo(false)`**, the SSH user must own or otherwise write **`/o
 
 Rootless Podman still needs host prep that setup does not do:
 
-- The deploy user is uid and gid **1000**, matching kit `runAsUser: 1000`, when you use the default **`agent`** account on a fresh host.
+- The deploy user is uid and gid **1000**, matching job `runAsUser: 1000`, when you use the default **`agent`** account on a fresh host.
 - Linger is on for uid 1000, or the user manager stops when the SSH session ends. When passwordless sudo works, `make start` runs `sudo -n loginctl enable-linger 1000` and starts `user@1000.service` itself. Otherwise run `sudo loginctl enable-linger 1000` once as root.
 - **`kive worker setup`** writes `/etc/sysctl.d/99-kive.conf`, `/etc/systemd/system/user@.service.d/99-kive-limits.conf`, `kive-thp.service`, and `/opt/kive/host-profile`. Run setup on every worker after bucket init, or after changing `host_profile` in `kive.conf`. Deploy refuses to roll out when `/opt/kive/host-profile` is missing or does not match this kive version for a job that has a `host_profile` block or `kube` `nofile`, `nproc`, `memlock`, or `thp`. `make start` still fails fast when the user manager limits are too low for a unit.
 - `/etc/subuid` and `/etc/subgid` include the user.

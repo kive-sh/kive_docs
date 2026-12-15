@@ -22,7 +22,7 @@ You have a fixed set of Linux machines — a small cluster. You want to:
 - copy files and run `make start` / `make restart` in a controlled order
 - see what is deployed and what changed
 
-Kive deploys **database kits** on that fleet, with no agent on the workers. You run one CLI on a **control machine** (laptop, bastion, or CI runner). That machine holds a **bucket** — project files and a local catalog. **Workers** are ordinary hosts you reach with **SSH** and **rsync**. Nothing kive-specific is installed on workers until you **deploy** job files there.
+Kive deploys **jobs** on that fleet, with no agent on the workers. You run one CLI on a **control machine** (laptop, bastion, or CI runner). That machine holds a **bucket** — project files and a local catalog. **Workers** are ordinary hosts you reach with **SSH** and **rsync**. Nothing kive-specific is installed on workers until you **deploy** job files there.
 
 The tutorial builds a hand-written `hello` job so you see the full loop: edit workspace → build catalog → deploy.
 

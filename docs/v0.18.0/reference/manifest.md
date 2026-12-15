@@ -74,7 +74,7 @@ Optional `name("api")` pins the job directory. When set, the manifest value must
 | Field | Purpose |
 |-------|---------|
 | `version` | Semver-like release id; see [Version](#version) |
-| `min_kive_version` | Oldest kive release that can build this kit; see [Minimum kive version](#minimum-kive-version) |
+| `min_kive_version` | Oldest kive release that can build this job; see [Minimum kive version](#minimum-kive-version) |
 | `name` | Optional pin that the job directory must match; see [Job naming](#job-naming) |
 | `description` | Optional short summary shown in the serve UI Templates list |
 | `deployment_priority` | Prefer jobs earlier in deploy ranking; higher values first, negatives last (default **0**). Feeds calculated **`deployment_order`**. |
@@ -290,7 +290,7 @@ Once the job has workers, a missing or unknown `role` fails the deploy and lists
 
 ### Minimum kive version
 
-Optional **`min_kive_version`** is the oldest kive release that can build this kit. It is not the job's `version`.
+Optional **`min_kive_version`** is the oldest kive release that can build this job. It is not the job's `version`.
 
 ```text
 version("2.1.0")
@@ -304,9 +304,9 @@ kit requires kive >= v0.12.1 (this binary is v0.9.5)
 hint: upgrade the kive binary, or use an older kit version from the catalog
 ```
 
-Upgrade the kive binary, or use an older kit zip. The check is skipped when `kive version` reports `dev` (a local build) or an unparsable label. A malformed `min_kive_version` is still an error.
+Upgrade the kive binary, or use an older job tree or release that matches your kive version. The check is skipped when `kive version` reports `dev` (a local build) or an unparsable label. A malformed `min_kive_version` is still an error.
 
-A release from before this field existed reports `unknown setting "min_kive_version"`. That message means the same thing: the binary is too old for the kit. Later releases add a hint on other unknown manifest settings that are not close to a known name: `this kit may target a newer kive`.
+A release from before this field existed reports `unknown setting "min_kive_version"`. That message means the same thing: the binary is too old for the job manifest. Later releases add a hint on other unknown manifest settings that are not close to a known name: `this kit may target a newer kive` (wording from the CLI).
 
 ### Build target vs running version
 

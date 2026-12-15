@@ -274,7 +274,7 @@ Create the same files from scratch. **Option B:** a static `prometheus.yml` with
 |------|-------------|
 | **Plain** | Fixed job (`scrape.yaml`, `alerts/*.yaml`, `dashboards/*.md`) |
 | **`.tpl`** | Default templating. Scrape: `scrape.yaml.tpl` at **build** with `{{ .Job }}`. Prometheus server: `prometheus.yml.tpl`, `docker-compose.yml.tpl`. Prefer `{{ .Job }}` / `kive:job` so the pack follows the folder name without `.bt`. |
-| **`.bt`** | **Only** for cloneable kits under `templates/` (`kive job create <name> --job-template=…`). `[[job_name]]` is rewritten when the job is materialized. Do not use `.bt` on a job that already has a fixed folder name. |
+| **`.bt`** | **Only** for cloneable job templates under `templates/` (`kive job create <name> --job-template=…`). `[[job_name]]` is rewritten when the job is materialized. Do not use `.bt` on a job that already has a fixed folder name. |
 
 Alerts have **no** `.yaml.tpl` renderer (accepted names: `.yaml` / `.yml` / `.yaml.bt` / `.yml.bt`). For a named job, write plain YAML. For a cloneable template, use `.yaml.bt` — that is the one place `.bt` is required in `_prometheus/`.
 
@@ -323,7 +323,7 @@ workspace/jobs/<job>/
 | `_prometheus/scrape.yaml.tpl` | Preferred; rendered at **build** (see below) |
 | `_prometheus/scrape.yml` / `scrape.yml.tpl` | Accepted aliases of `scrape.yaml` / `scrape.yaml.tpl`; define only one scrape source |
 | `_prometheus/alerts/*.yaml` | Alerting rule groups (multiple files OK) |
-| `_prometheus/alerts/*.yaml.bt` | Cloneable kits only (`[[job_name]]`) |
+| `_prometheus/alerts/*.yaml.bt` | Job templates only (`[[job_name]]`) |
 | `_prometheus/runbooks/*.md` | Runbooks linked from alert `annotations.runbook` (kive UI) |
 | `_prometheus/dashboards/*.md` | Observe chart pages (Markdown + Plot) |
 | `_prometheus/dashboards/*.js` | Observe table plugins and `kind: lib` helpers |
@@ -483,7 +483,7 @@ The Alerts **History** tab (`#/buckets/<id>/alerts/history`) lists `pending` / `
 
 Subscribe to **`alert.firing`** and **`alert.resolved`** in bucket `webhook.conf` (or the server-wide webhook file) to POST alert transitions to Slack, PagerDuty, or another HTTP receiver. The sampler emits these only after a successful ClickHouse history insert, so **both** Prometheus and ClickHouse must be configured for the bucket. Pending alerts that clear without ever firing do not emit `alert.resolved`. See [Run webhooks](/guides/failure-webhooks/#alert-events).
 
-**Error-log alerts:** `kive_node_agent` exposes `kive_log_errors_total{source_bucket, source_job}` (error-severity lines shipped to ClickHouse). The observable kit's `error log spike` rule and per-job rules on that metric are ordinary Prometheus alerts — they appear in the Alerts UI, History, Analytics, and alert webhooks like any other rule.
+**Error-log alerts:** `kive_node_agent` exposes `kive_log_errors_total{source_bucket, source_job}` (error-severity lines shipped to ClickHouse). The observable stack's `error log spike` rule and per-job rules on that metric are ordinary Prometheus alerts — they appear in the Alerts UI, History, Analytics, and alert webhooks like any other rule.
 
 Match scrape labels (`kive_job` or `job`) in PromQL.
 
@@ -564,7 +564,7 @@ curl -s http://127.0.0.1:<zookeeper_port_metrics>/metrics | head
 
 ### Job clone only (`.yaml.bt`)
 
-Alert files are **not** Go-templated. If the job is a `templates/` kit (`kive job create zk --job-template=zookeeper`), use `alerts.yaml.bt` with `[[job_name]]` so names and selectors follow the new folder. Deploy materialize unwraps to `rules/<job>/alerts.yaml` (not `.bt` in `rule_files`). `{{ $labels.* }}` stays for Prometheus.
+Alert files are **not** Go-templated. If the job comes from a `templates/` scaffold (`kive job create zk --job-template=zookeeper`), use `alerts.yaml.bt` with `[[job_name]]` so names and selectors follow the new folder. Deploy materialize unwraps to `rules/<job>/alerts.yaml` (not `.bt` in `rule_files`). `{{ $labels.* }}` stays for Prometheus.
 
 Do **not** use `.bt` for a job that already has a fixed folder name.
 
@@ -709,7 +709,7 @@ List plugins link here with `hrefTo("node_detail", instance)` (or `drill` / `lin
 | `POST /api/buckets/{id}/observe/prometheus/batch` | Batched instant/range proxy (≤8 queries per POST; ≤2 in-flight PromQL per bucket across all clients) |
 | `server/ui/pages/observe-dashboard.js` | Host: import plugin → `render(ctx)` |
 | `server/ui/observe-plugin-host.js` | Host helpers on `ctx` |
-| `server/ui/prom.js` + `observe-*.js` | Kit: client, live loop, stats, table, time bar, Markdown/Plot runtime |
+| `server/ui/prom.js` + `observe-*.js` | Dashboard plugin (`kit` in page JS): client, live loop, stats, table, time bar, Markdown/Plot runtime |
 
 URL resolution matches live alerts: `observe.conf` `prometheus.url` when set (empty disables fallback); otherwise the allocated Prometheus job. The proxy does not forward browser `Cookie` / `Authorization` headers upstream.
 

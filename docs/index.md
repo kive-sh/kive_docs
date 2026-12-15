@@ -1,6 +1,6 @@
 ---
 title: Kive
-description: Deploy database kits on a fixed Linux SSH fleet. No agent on the workers.
+description: Deploy jobs on a fixed Linux SSH fleet. No agent on the workers.
 head:
   - tag: meta
     attrs:

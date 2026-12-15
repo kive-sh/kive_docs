@@ -163,7 +163,7 @@ hook hook_rotate_password {
 
 A hook is a wasip1 module at `_hooks/<name>/hook.wasm`. Source for that hook lives in the same directory. Kive runs the module in-process (no `wasmtime` on PATH, and no need to match the CLI host OS or CPU). The guest gets the allocation environment and arguments. The staged `_hooks` directory is the guest working directory, so the hook reads its source at `/<name>/`.
 
-One module can serve every hook of a job. Put it at `_hooks/hook.wasm` and dispatch on `HOOK` (`kivewasm.HookName()`). A `_hooks/<name>/hook.wasm` takes precedence for that hook. Kits ship one shared module so a job archive holds a single copy.
+One module can serve every hook of a job. Put it at `_hooks/hook.wasm` and dispatch on `HOOK` (`kivewasm.HookName()`). A `_hooks/<name>/hook.wasm` takes precedence for that hook. Job trees often ship one shared module so the archive holds a single copy.
 
 WASI preview 1 cannot open TCP connections. The host import `kive.call` dispatches the guest call to the in-process runtime handler. The Go SDK [`kivewasm`](https://github.com/kive-sh/kive/tree/main/hooks/sdk/go/kivewasm) wraps that import (`AllocationID`, `IsOneShot`, KV, secrets, demands, semaphores, HTTP, TLS, TCP, SSH).
 

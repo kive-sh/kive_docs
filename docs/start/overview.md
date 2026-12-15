@@ -10,7 +10,7 @@ Documentation source is not covered by the public-domain dedication.
 
 > **Learning kive?** Read the [tutorial](/start/) chapters 1–8 first. Use this page as a **feature checklist** afterward.
 
-Kive **deploys database kits on a fixed Linux SSH fleet**, with no agent on the workers.
+Kive **deploys jobs on a fixed Linux SSH fleet**, with no agent on the workers.
 
 **For** teams that manage jobs on a fixed Linux SSH fleet — declare workers and jobs in a bucket, build a catalog, and deploy over SSH/rsync. One project / one bucket. **Not for** baseline OS/package config; systemd-only single-host supervision; or Kubernetes-native workloads.
 
