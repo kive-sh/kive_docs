@@ -1,0 +1,20 @@
+{
+  "version": "v0.11.0",
+  "repo": "kive-sh/kive",
+  "tag": "v0.11.0",
+  "source": "staged",
+  "assets": [
+    {
+      "platform": "linux-amd64",
+      "name": "kive-v0.11.0-linux-amd64.tar.gz",
+      "bytes": 20217442,
+      "sha256": "8f7e519b4ff4989e05e5498a1a00e19594361047dddf310114f9036031b383bc"
+    },
+    {
+      "platform": "linux-arm64",
+      "name": "kive-v0.11.0-linux-arm64.tar.gz",
+      "bytes": 18803923,
+      "sha256": "732cbe1c25c5509ac4502c955dbf19bc130946f4d49cadeaad9b8638af9e2fb2"
+    }
+  ]
+}

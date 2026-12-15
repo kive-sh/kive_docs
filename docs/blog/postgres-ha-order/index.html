@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deploy order for the Postgres jobs — Kive</title><meta name="description" content="How zookeeper3, postgres18, and pgproxy coordinate leader election, TLS certificates, and primary routing."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/" aria-current="page">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content" class="narrow"><article class="prose"><header class="article-header"><a class="back-link" href="/blog/">← Articles</a><p class="byline"><span>Reference Stacks</span><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><span>5 min read</span></p><h1>Deploy order for the Postgres jobs</h1><p class="lede">How zookeeper3, postgres18, and pgproxy coordinate leader election, TLS certificates, and primary routing.</p><p class="article-tags">postgres18 · zookeeper3 · pgproxy · patroni</p></header><p>PostgreSQL on kive is three jobs from the <a href="/kits/#postgres">Postgres kit</a>. Each job is its own zip and its own directory under <code>workspace/jobs/</code>. The same order applies to postgres17 and postgres16; this page uses the current postgres18 line.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>zookeeper3 (DCS quorum)  ──►  postgres18 (Patroni + PG 18)  ──►  pgproxy (primary router)</span></span></code></pre>
+<h2 id="why-three-separate-jobs">Why three separate jobs</h2>
+<p>Splitting consensus, storage, and client routing into distinct jobs lets kive manage their lifecycles and failure domains independently:</p>
+<ol>
+<li><strong><code>zookeeper3</code> (1.3.0)</strong> — Runs a 3-node Apache ZooKeeper 3.9 ensemble with TLS-only client and quorum ports. Patroni uses this ensemble as its distributed configuration store (DCS) for leader locks and cluster state.</li>
+<li><strong><code>postgres18</code> (18.0.0)</strong> — Runs Patroni and PostgreSQL 18 alongside <code>postgres_exporter</code>. Its manifest declares a demand on ZooKeeper so Patroni has an active quorum before bootstrap or failover.</li>
+<li><strong><code>pgproxy</code> (1.0.0)</strong> — Stateless TCP router that polls Patroni’s <code>/primary</code> and <code>/replica</code> health endpoints and forwards client connections to the current leader.</li>
+</ol>
+<p>Deploying in order—<code>zookeeper3</code> → <code>postgres18</code> → <code>pgproxy</code>—ensures every layer sees a healthy upstream on first start.</p>
+<h2 id="unpack-and-configure">Unpack and configure</h2>
+<p>Download all three archives from the <a href="/kits/#postgres">Postgres kit</a> and unpack them into your bucket:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">unzip</span><span style="color:#9ECBFF"> zookeeper3-1.3.3.zip</span><span style="color:#79B8FF"> -d</span><span style="color:#9ECBFF"> workspace/jobs</span></span>
+<span class="line"><span style="color:#B392F0">unzip</span><span style="color:#9ECBFF"> postgres18-18.0.4.zip</span><span style="color:#79B8FF"> -d</span><span style="color:#9ECBFF"> workspace/jobs</span></span>
+<span class="line"><span style="color:#B392F0">unzip</span><span style="color:#9ECBFF"> pgproxy-1.0.0.zip</span><span style="color:#79B8FF">    -d</span><span style="color:#9ECBFF"> workspace/jobs</span></span></code></pre>
+<p>Then size each job in <code>workspace/bucket.jobs.conf</code> and assign workers in <code>workspace/workers.conf</code>. Because each job has its own <code>version("…")</code> and manifest, rotating HAProxy or tuning Postgres parameters never requires redeploying ZooKeeper.</p>
+<h2 id="readiness-gates-during-rollout">Readiness gates during rollout</h2>
+<p>When you run <code>kive deploy</code>, kive rolls allocations in batches and executes each job’s WASM readiness hook (<code>hook_health_check</code>) from the CLI host:</p>
+<ul>
+<li>On <code>zookeeper3</code>, the readiness hook verifies TLS quorum health across all ensemble members.</li>
+<li>On <code>postgres18</code>, the hook inspects Patroni cluster state so kive never advances to the next batch while a replica is still catching up.</li>
+<li>On <code>pgproxy</code>, kive verifies the router port is accepting connections and forwarding to the elected primary.</li>
+</ul>
+<p>The same priority and demand model governs the <a href="/kits/observe/">Observe</a> kit. Its archive unpacks Prometheus, ClickHouse, and the node agent, and ClickHouse is up before the agent that demands it.</p>
+<p>For host preparation and rollout flags, see <a href="/guides/prepare-worker/">Prepare a worker</a>, <a href="/guides/rolling-deploy/">Rolling deploy</a>, and <a href="/reference/cli/deploy/">CLI deploy</a>.</p>
+</article></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

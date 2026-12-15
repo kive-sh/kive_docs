@@ -8,7 +8,7 @@ Documentation source is not covered by the public-domain dedication.
 -->
 
 
-Inspect the current bucket catalog without changing state. **`kive info`** prints a one-screen summary; **`kive cat`** prints tabular detail for workers, jobs, allocations, deployments, hooks, ports, certs, Prometheus participation, and KV. **`kive version`** prints `kive version <tag> (<hash>) <os>/<arch>` without requiring a bucket; **Kive Build** is the same hash.
+Inspect the current bucket catalog without changing state. **`kive info`** prints a one-screen summary; **`kive cat`** prints tabular detail for workers, jobs, allocations, deployments, deploy history, hooks, ports, connect snippets, certs, Prometheus participation, and KV. **`kive version`** prints `kive version <tag> (<hash>) <os>/<arch>` without requiring a bucket; **Kive Build** is the same hash.
 
 Related: [commands.md](/reference/cli/commands) · [debugging-deploy.md](/guides/debugging-deploy) · [certs.md](/reference/certs) · [prometheus](/guides/prometheus) · [kv/namespaces](/reference/kv/namespaces)
 
@@ -41,6 +41,8 @@ kive cat workers
 kive cat jobs
 kive cat allocations [--jobs api] [--workers 10.0.0.1]
 kive cat deployments [--jobs vault] [--workers 10.0.0.1]
+kive cat deploy-history [--jobs api] [--limit 50]
+kive cat connect [--jobs j1,j2] [--app cli]
 kive cat hooks
 kive cat ports [--jobs j1,j2]
 kive cat ports --listeners [--jobs j1,j2] [--workers ip,...]
@@ -63,6 +65,8 @@ kive cat kv get --version=-1 --reveal secrets/job/vault admin_password
 | `kive cat jobs` | Job catalog (includes **`deployment_order`** as `order (priority, seq)`, and `signed`/`unsigned` provenance) |
 | `kive cat allocations` | Job × worker rows (`--jobs`, `--workers`; includes worker **`zone`**) |
 | `kive cat deployments` | Allocation hashes, versions, rollout state (`--jobs`, `--workers`, `--active`) |
+| `kive cat deploy-history` | Newest-first overall deploys with per-job outcomes (`--jobs`, `--limit`; non-dry-run only) |
+| `kive cat connect` | Client connection cards from manifest `connect` blocks (`--jobs`, `--app`) |
 | `kive cat hooks` | Commands from manifests |
 | `kive cat ports` | Declared ports per job; use `--listeners` for allocation endpoints |
 | `kive cat certs` | TLS CA and leaf certs with expiry (`--jobs`, `--workers`) — [certs.md](/reference/certs#inspecting-certificates-kive-cat-certs) |
@@ -107,6 +111,32 @@ kive cat deployments [--jobs j1,j2] [--workers ip,...] [--active]
 | `--active` | Only active allocations (`removed=0`, `disabled=0`) |
 
 Shows `pending_hash`, `applied_hash`, `applied_version`, `version`, and rollout state per allocation. **Rollout** is `removed`, `disabled`, or `disabled_restart` when the allocation flag applies; otherwise hash/version state (`new`, `restart`, `promoted`, `health_failed`). **`deploy`** clears hash rows for removed allocations. See [deploy.md](/reference/cli/deploy#inspect-state) and [debugging-deploy.md](/guides/debugging-deploy).
+
+### `kive cat deploy-history`
+
+```bash
+kive cat deploy-history [--jobs j1,j2] [--limit 50]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--jobs` | Comma-separated job names; only deploys that touched at least one listed job |
+| `--limit` | Maximum overall deploy rows (default **50**) |
+
+Lists **overall** deploys newest first. Only non-dry-run **`kive deploy`** runs are recorded. Columns: `ended_at`, `generation`, `status`, `changed`, `run_id`, `source_revision` (first 12 chars), `jobs_filter`, `force`, and `jobs`. The **`jobs`** column summarizes per-job outcomes as `name:outcome` entries (`skipped`, `deployed`, `failed`, `aborted`); non-`deployed` outcomes may include a reason in parentheses. Exits with not-found when no history exists. On the server, use `GET …/deploy-history` or MCP `deploy_history`. Promotion and push flows also consult this history — see [bucket-promotion.md](/guides/bucket-promotion).
+
+### `kive cat connect`
+
+```bash
+kive cat connect [--jobs j1,j2] [--app <name>]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--jobs` | Comma-separated job filter |
+| `--app` | Application name from `workspace/apps.conf`; fills certificate filenames in connect snippets |
+
+Prints resolved **connect** cards (manifest `connect` blocks) as indented JSON. Use with application client certs — [configuration — `apps.conf`](/reference/configuration#workspaceappsconf-optional) and [project files](/start/04-project-files#application-clients-workspaceappsconf).
 
 ### `kive cat certs`
 

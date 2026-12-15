@@ -1,0 +1,84 @@
+{
+  "jobs": [
+    {
+      "family": "Kive",
+      "job": "kive_server",
+      "version": "1.0.1",
+      "zip": "kive_server-1.0.2.zip",
+      "releaseRepo": "kive-sh/kive_server",
+      "releaseTag": "kive_server-1.0.2",
+      "bytes": 3574,
+      "sha256": "0a30070aa01344a015bba932831c98f16f2a8ff6229109434ccf780bbf15176f"
+    },
+    {
+      "family": "Postgres",
+      "job": "zookeeper3",
+      "version": "1.3.3",
+      "zip": "zookeeper3-1.3.3.zip",
+      "releaseRepo": "kive-sh/zookeeper",
+      "releaseTag": "zookeeper3-1.3.3",
+      "bytes": 1177261,
+      "sha256": "d6a7d9adedaffb78a00cd2618dd38533d3a0a1fb111e29ac71986d63f9df4429"
+    },
+    {
+      "family": "Postgres",
+      "job": "postgres16",
+      "version": "16.0.5",
+      "zip": "postgres16-16.0.5.zip",
+      "releaseRepo": "kive-sh/postgres",
+      "releaseTag": "postgres16-16.0.5",
+      "bytes": 1203560,
+      "sha256": "a3ce9fa048553604abfd12d0d214ff949b9f36bfa38f5b9b079cb9cc55cc336a"
+    },
+    {
+      "family": "Postgres",
+      "job": "postgres17",
+      "version": "17.0.4",
+      "zip": "postgres17-17.0.4.zip",
+      "releaseRepo": "kive-sh/postgres",
+      "releaseTag": "postgres17-17.0.4",
+      "bytes": 1405986,
+      "sha256": "1e2e4db2a57e032fda8e761ffac4eea73c5f83643ed154442502059520217c90"
+    },
+    {
+      "family": "Postgres",
+      "job": "postgres18",
+      "version": "18.0.4",
+      "zip": "postgres18-18.0.4.zip",
+      "releaseRepo": "kive-sh/postgres",
+      "releaseTag": "postgres18-18.0.4",
+      "bytes": 1405964,
+      "sha256": "b4aede9d24c40ff4c8829d53564b71e2baa69a165ab6fbd3f0878240016729ad"
+    },
+    {
+      "family": "Postgres",
+      "job": "pgproxy",
+      "version": "1.0.0",
+      "zip": "pgproxy-1.0.0.zip",
+      "releaseRepo": "kive-sh/postgres",
+      "releaseTag": "pgproxy-1.0.0",
+      "bytes": 1203967,
+      "sha256": "6b56057a0b98d3c693c5817205be2e1a57c5332b1056ad7d51e52e6ae5e00bbe"
+    },
+    {
+      "family": "Kafka",
+      "job": "kafka4",
+      "version": "1.1.1",
+      "zip": "kafka4-1.1.1.zip",
+      "releaseRepo": "kive-sh/kafka",
+      "releaseTag": "kafka4-1.1.1",
+      "bytes": 1182449,
+      "sha256": "5f4428221a5189c4448ef3569b655ffad12f9679c4784c430176a4f6f9aaa23f"
+    },
+    {
+      "family": "Observe",
+      "job": "observe",
+      "version": "1.0.3",
+      "zip": "observe-1.0.3.zip",
+      "releaseRepo": "kive-sh/observable",
+      "releaseTag": "observe-1.0.3",
+      "bytes": 2794352,
+      "sha256": "a5962305f4aacbe4c4b0edf53c29bacd97f8c19b987a143b4ed941d600f5e5a2"
+    }
+  ]
+}

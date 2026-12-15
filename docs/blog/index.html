@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Articles — Kive</title><meta name="description" content="Notes on kive kit archives, multi-job deploy order, WASM hooks, and Quadlet execution."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/" aria-current="page">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content"><header class="page-head"><h1 class="page-title">Articles</h1><p class="lede">How jobs are packaged, how multi-job kits deploy, and how WASM hooks gate rollouts.</p></header><ul class="post-list"><li><time datetime="2026-11-12T00:00:00.000Z">November 12, 2026</time><div><h2><a href="/blog/postgres-major-upgrade/">Upgrade Postgres by logical replication</a></h2><p>Move from postgres16 to postgres17, or postgres17 to postgres18, by copying with logical replication and cutting HAProxy over to the new job.</p><p class="post-meta">Reference Stacks · 6 min read</p></div></li><li><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><div><h2><a href="/blog/job-zip/">What a job zip contains</a></h2><p>Every catalog download is a self-contained job directory with job.conf.bt at its root, compiled WASM hooks in _hooks/, and Prometheus dashboards in _prometheus/.</p><p class="post-meta">Packaging &amp; Manifests · 4 min read</p></div></li><li><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><div><h2><a href="/blog/postgres-ha-order/">Deploy order for the Postgres jobs</a></h2><p>How zookeeper3, postgres18, and pgproxy coordinate leader election, TLS certificates, and primary routing.</p><p class="post-meta">Reference Stacks · 5 min read</p></div></li><li><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><div><h2><a href="/blog/wasm-hooks-and-quadlets/">How WASM hooks and Quadlet units run without worker agents</a></h2><p>Kive keeps orchestration on the CLI host with compiled WebAssembly hooks while workers run standard systemd Podman Quadlet pods over SSH.</p><p class="post-meta">Architecture · 5 min read</p></div></li></ul></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

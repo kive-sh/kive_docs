@@ -22,7 +22,7 @@ After `hello`, try a [reference stack](/guides/reference-stacks) — Compose API
 
 | I want to… | Start with | Then lookup |
 |------------|------------|-------------|
-| Import a job zip into the workspace | [Reference: edit — job zip import](/reference/cli/edit#job-zip-import) | [job create](/reference/cli/job) |
+| Add a new job to the workspace | [Reference: job create](/reference/cli/job) | [job create](/reference/cli/job) |
 | Copy a Compose / systemd / Prometheus starter | [Guide: reference stacks](/guides/reference-stacks) | [job create `--runtime`](/reference/cli/job) |
 | Prepare a new worker host | [Guide: prepare a worker](/guides/prepare-worker) | [Reference: worker](/reference/cli/worker) |
 | Roll out one node at a time | [Guide: rolling deploy](/guides/rolling-deploy) | [Reference: deploy](/reference/cli/deploy) |

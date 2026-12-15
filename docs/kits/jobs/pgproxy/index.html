@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>pgproxy — Kive</title><meta name="description" content="Stateless primary-routing front door for PostgreSQL. Checks Patroni REST health endpoints to route read/write traffic to the leader."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/" aria-current="page">Kits</a><a href="/#get-kive">Download</a><a href="/blog/">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content"><article><header class="page-head"><a class="back-link" href="/kits/#postgres">← Kits</a><p class="kicker">Client Router</p><div class="job-title-line page-title-line"><h1 class="page-title mono">pgproxy</h1><span id="kit-version-badge" class="version-badge lg">v1.0.0</span><span id="kit-latest-tag" class="latest-tag">latest</span></div><p class="lede">Stateless primary-routing front door for PostgreSQL. Checks Patroni REST health endpoints to route read/write traffic to the leader.</p><p class="highlights">Leader routing · Zero-downtime reload · Health check endpoints</p><div class="version-picker"><label>Select version<select id="kit-version"><option value="1.0.0" data-zip="pgproxy-1.0.0.zip" data-href="/downloads/pgproxy-1.0.0.zip" data-bytes="1.1 MiB" data-sha="6b56057a0b98d3c693c5817205be2e1a57c5332b1056ad7d51e52e6ae5e00bbe" data-latest="true" selected>v1.0.0 (latest)</option></select></label><a id="kit-download" class="button" href="/downloads/pgproxy-1.0.0.zip">Download pgproxy-1.0.0.zip</a><a class="button quiet" href="/kits/postgres/">Postgres kit</a></div><dl class="job-meta"><div class="full"><dt>Unpack</dt><dd class="unpack-line"><code id="kit-unpack">unzip pgproxy-1.0.0.zip -d workspace/jobs</code><button id="kit-copy" type="button" class="copy-btn" data-copy="unzip pgproxy-1.0.0.zip -d workspace/jobs">Copy</button></dd></div><div><dt>Role</dt><dd>Client Router</dd></div><div><dt>Image</dt><dd>ghcr.io/kive-sh/haproxy:2.9-golden2</dd></div><div><dt>Size</dt><dd id="kit-size">1.1 MiB</dd></div><div class="full"><dt>SHA-256</dt><dd id="kit-sha">6b56057a0b98d3c693c5817205be2e1a57c5332b1056ad7d51e52e6ae5e00bbe</dd></div></dl></header><section class="install" aria-labelledby="versions-heading"><h2 id="versions-heading">All releases</h2><div class="table-wrap"><table class="versions-table"><thead><tr><th>Version</th><th>Archive</th><th>Size</th><th>SHA-256</th></tr></thead><tbody><tr><td><span class="version-pill latest">v1.0.0</span><span class="latest-tag">latest</span></td><td class="mono"><a href="/downloads/pgproxy-1.0.0.zip">pgproxy-1.0.0.zip</a></td><td class="mono">1.1 MiB</td><td><code>6b56057a0b98d3c693c5817205be2e1a57c5332b1056ad7d51e52e6ae5e00bbe</code></td></tr></tbody></table></div></section><section class="install" aria-labelledby="template-heading"><h2 id="template-heading">Use as a template</h2><div class="command"><button type="button" class="copy-btn" data-copy="kive job create pgproxy --job-template=pgproxy">Copy</button><pre><code>kive job create pgproxy --job-template=pgproxy</code></pre></div></section></article><script>
+  (() => {
+    const select = document.getElementById("kit-version");
+    const badge = document.getElementById("kit-version-badge");
+    const latestTag = document.getElementById("kit-latest-tag");
+    const download = document.getElementById("kit-download");
+    const unpack = document.getElementById("kit-unpack");
+    const copy = document.getElementById("kit-copy");
+    const size = document.getElementById("kit-size");
+    const sha = document.getElementById("kit-sha");
+    if (!(select instanceof HTMLSelectElement) || !(download instanceof HTMLAnchorElement)) return;
+
+    const apply = () => {
+      const option = select.selectedOptions[0];
+      if (!option) return;
+      const zip = option.dataset.zip || "";
+      const ver = option.value || "";
+      const command = `unzip ${zip} -d workspace/jobs`;
+      download.href = option.dataset.href || `/downloads/${zip}`;
+      download.textContent = `Download ${zip}`;
+      if (badge) badge.textContent = `v${ver}`;
+      if (latestTag instanceof HTMLElement) latestTag.hidden = option.dataset.latest !== "true";
+      if (unpack) unpack.textContent = command;
+      if (copy) copy.setAttribute("data-copy", command);
+      if (size) size.textContent = option.dataset.bytes || "—";
+      if (sha) sha.textContent = option.dataset.sha || "—";
+    };
+
+    select.addEventListener("change", apply);
+  })();
+</script></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

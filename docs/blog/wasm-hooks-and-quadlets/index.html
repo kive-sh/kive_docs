@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How WASM hooks and Quadlet units run without worker agents — Kive</title><meta name="description" content="Kive keeps orchestration on the CLI host with compiled WebAssembly hooks while workers run standard systemd Podman Quadlet pods over SSH."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/" aria-current="page">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content" class="narrow"><article class="prose"><header class="article-header"><a class="back-link" href="/blog/">← Articles</a><p class="byline"><span>Architecture</span><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><span>5 min read</span></p><h1>How WASM hooks and Quadlet units run without worker agents</h1><p class="lede">Kive keeps orchestration on the CLI host with compiled WebAssembly hooks while workers run standard systemd Podman Quadlet pods over SSH.</p><p class="article-tags">wasm · quadlet · hooks · ssh</p></header><p>Most infrastructure tools either install a persistent daemon on every node or push brittle shell scripts over SSH. Kive splits the problem in two: <strong>systemd + Podman Quadlets</strong> handle container supervision on the worker, and <strong>WebAssembly hooks</strong> handle cluster coordination on the CLI host.</p>
+<h2 id="what-runs-on-the-worker">What runs on the worker</h2>
+<p>Nothing kive-specific runs in the background on a worker host. When you run <code>kive deploy</code>, kive syncs rendered job files over SSH and invokes <code>make start</code> or <code>make restart</code> in the allocation directory.</p>
+<p>Every production kit in the <a href="/kits/">catalog</a> includes <code>quadlet.mk</code> and renders a Kubernetes pod spec (<code>kube.yml</code>) consumed by Podman’s systemd generator:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>/opt/kive/&lt;bucket&gt;/jobs/&lt;job&gt;/</span></span>
+<span class="line"><span>├── Makefile          # Lifecycle targets: start, stop, restart, status</span></span>
+<span class="line"><span>├── kube.yml          # Rendered pod spec (containers, volumes, host ports)</span></span>
+<span class="line"><span>├── certs/            # Node &amp; CA certificates minted at kive build</span></span>
+<span class="line"><span>└── data/             # Persistent workload state on the host filesystem</span></span></code></pre>
+<p>Systemd supervises the pod unit directly. If a worker reboots, systemd brings the pod back up without waiting for the control machine.</p>
+<h2 id="what-runs-on-the-cli-host">What runs on the CLI host</h2>
+<p>Stateful services still need coordination during build and deploy: generating initial secrets, initializing a Vault Raft leader, checking Patroni replication lag, or verifying OpenSearch cluster health.</p>
+<p>In kive kits, that logic lives in one module per job, <code>_hooks/hook.wasm</code>, which dispatches on the hook name and runs inside the <code>kive</code> CLI process via an embedded WASI runtime:</p>
+<ul>
+<li><strong><code>post_build</code> hooks</strong> run during <code>kive build</code> to seed KV defaults, cluster IDs, or initial credentials in the bucket catalog.</li>
+<li><strong><code>node_up</code> hooks</strong> run during <code>kive deploy</code> as each allocation starts—for example, <code>vault2</code> uses <code>hook_node_up</code> to initialize the first Raft peer and unseal each node over TLS.</li>
+<li><strong><code>readiness</code> hooks</strong> gate rolling upgrades so kive waits for quorum and replication health before moving to the next worker batch.</li>
+</ul>
+<p>Because hooks compile to <code>wasip1/wasm</code> and ship inside the kit zip, operators do not need Python, Ruby, or custom SDKs installed on either the CLI host or the workers. Guests reach the bucket KV store, worker TLS endpoints, and HTTP APIs through the host’s <code>kive.call</code> bridge.</p>
+<p>See the <a href="/reference/hook-api/">Hook API reference</a> and <a href="/reference/deployment-sequence/">Deployment sequence</a> in the docs for the full execution contract.</p>
+</article></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

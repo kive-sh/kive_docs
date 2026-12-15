@@ -36,7 +36,7 @@ version("16.0.6")
 min_kive_version("0.12.1")
 ```
 
-`version` is the kit's own release. `min_kive_version` is the kive release. `kive build`, `kive deploy`, and importing the zip into `kive edit` compare it with `kive version`.
+`version` is the kit's own release. `min_kive_version` is the kive release. `kive build` and `kive deploy` compare it with `kive version`.
 
 When the binary is older, kive stops before it tries the rest of the manifest:
 

@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What a job zip contains — Kive</title><meta name="description" content="Every catalog download is a self-contained job directory with job.conf.bt at its root, compiled WASM hooks in _hooks/, and Prometheus dashboards in _prometheus/."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/" aria-current="page">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content" class="narrow"><article class="prose"><header class="article-header"><a class="back-link" href="/blog/">← Articles</a><p class="byline"><span>Packaging &amp; Manifests</span><time datetime="2026-11-05T00:00:00.000Z">November 5, 2026</time><span>4 min read</span></p><h1>What a job zip contains</h1><p class="lede">Every catalog download is a self-contained job directory with job.conf.bt at its root, compiled WASM hooks in _hooks/, and Prometheus dashboards in _prometheus/.</p><p class="article-tags">job.conf.bt · kits · workspace</p></header><p>A download on the <a href="/kits/">kits</a> page is one kive job. Each archive is named <code>&lt;job&gt;-&lt;version&gt;.zip</code> and unpacks to a single directory whose root contains <code>job.conf.bt</code>.</p>
+<p>The version in the filename matches the <code>version("…")</code> declaration at the top of that manifest. Every card in the catalog lists the exact version, archive size, and SHA-256 digest of the zip bytes.</p>
+<p>Observe is the exception. The catalog download is <code>observe-&lt;version&gt;.zip</code>. That archive unpacks to three job directories, <code>kive_prometheus/</code>, <code>kive_clickhouse/</code>, and <code>kive_node_agent/</code>. The version in the filename is the stack release, not the <code>version()</code> line inside each job.</p>
+<h2 id="anatomy-of-a-unpacked-job">Anatomy of a unpacked job</h2>
+<p>When you unpack <code>postgres18-18.0.4.zip</code> into <code>workspace/jobs/</code>, the directory layout separates files that stay on the CLI host from files synced to workers:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>workspace/jobs/postgres18/</span></span>
+<span class="line"><span>├── job.conf.bt                # Manifest: demands, certs, hooks, health</span></span>
+<span class="line"><span>├── Makefile.bt                # Includes quadlet.mk lifecycle targets</span></span>
+<span class="line"><span>├── kube.yml.tpl.bt            # Podman Quadlet Kubernetes YAML template</span></span>
+<span class="line"><span>├── patroni.yml.tpl.bt         # Service configuration template</span></span>
+<span class="line"><span>├── _hooks/                    # Host-local WASM hooks (not copied to workers)</span></span>
+<span class="line"><span>│   └── hook.wasm              # One module serves every hook in job.conf.bt</span></span>
+<span class="line"><span>└── _prometheus/               # Scrape rules, alerts, and Observe dashboards</span></span>
+<span class="line"><span>    ├── prometheus.yml.tpl</span></span>
+<span class="line"><span>    ├── alerts.yml</span></span>
+<span class="line"><span>    └── dashboards/</span></span></code></pre>
+<p>Directories prefixed with an underscore (<code>_hooks/</code>, <code>_prometheus/</code>, <code>_build/</code>) stay on the CLI host. During <code>kive deploy</code>, rsync excludes <code>--exclude=_*/</code> so workers only receive rendered unit files, configs, and entrypoints.</p>
+<h2 id="place-it-in-the-bucket">Place it in the bucket</h2>
+<p>Unpack the zip directly into your bucket’s <code>workspace/jobs/</code> directory:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">unzip</span><span style="color:#9ECBFF"> postgres18-18.0.4.zip</span><span style="color:#79B8FF"> -d</span><span style="color:#9ECBFF"> workspace/jobs</span></span></code></pre>
+<p>You now have <code>workspace/jobs/postgres18/job.conf.bt</code>. Rename the folder if you want a shorter job name in your bucket (for example <code>workspace/jobs/postgres/</code>). <code>kive build</code> discovers jobs by looking for <code>job.conf</code> or <code>job.conf.bt</code> at the immediate root of each directory under <code>workspace/jobs/</code>.</p>
+<p>Postgres is three downloads: <code>zookeeper3</code>, one major (<code>postgres18</code>, <code>postgres17</code>, or <code>postgres16</code>), and <code>pgproxy</code>. Observe is one zip, <code>observe-&lt;version&gt;.zip</code>, whose roots are <code>kive_prometheus/</code>, <code>kive_clickhouse/</code>, and <code>kive_node_agent/</code>. Copying a multi-job repository root into <code>workspace/jobs/</code> does not create a valid job because each service has its own manifest, placement selectors, and rollout order.</p>
+<h2 id="what-the-public-zip-leaves-out">What the public zip leaves out</h2>
+<p>Public kit archives are built by <code>make kits</code> on top of the sanitized <code>dist/public</code> staging tree:</p>
+<ul>
+<li>Internal test harnesses (<code>kit.test.conf</code>, <code>*_test.go</code>, and <code>hook_test_*</code> directories) are stripped before archiving.</li>
+<li>Generated dev state (<code>dev/state/</code>) is left out. That directory holds certificates, keys, and database files from the local Compose stack.</li>
+<li><code>hook hook_test_*</code> blocks are removed from <code>job.conf.bt</code>.</li>
+<li>The WebAssembly guest <code>_hooks/hook.wasm</code> is pre-compiled for <code>GOOS=wasip1 GOARCH=wasm</code>. It is one module for every hook, dispatched on the hook name, so the archive holds a single copy. <code>kive build</code> and <code>kive deploy</code> execute those WASM binaries directly—no Go toolchain is required on your CLI host or workers.</li>
+</ul>
+<h2 id="next-steps-in-the-bucket">Next steps in the bucket</h2>
+<p>Declare worker labels in <code>workspace/workers.conf</code>, set sizing and replica counts in <code>workspace/bucket.jobs.conf</code>, and run <code>kive build</code> followed by <code>kive deploy</code>. For full schema details, see the engine docs:</p>
+<ul>
+<li><a href="/guides/prepare-worker/">Prepare a worker</a></li>
+<li><a href="/reference/cli/build/">CLI build reference</a></li>
+<li><a href="/reference/manifest/">Manifest schema</a></li>
+</ul>
+</article></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

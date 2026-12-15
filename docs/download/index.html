@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Download Kive — Open Source PaaS for your Linux fleet</title><meta name="description" content="Download prebuilt kive CLI archives for Linux and macOS."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content"><header class="page-head"><h1 class="page-title">Download</h1><p class="lede">Prebuilt CLI archives from the current Kive release. Kits stay on the catalog.</p></header><section class="cli-panel" id="get-kive" aria-labelledby="get-kive-heading"><div class="cli-panel-head"><h2 id="get-kive-heading">Get the CLI</h2><span class="version-badge">v0.11.0</span></div><ul class="cli-assets"><li><span class="cli-platform">linux-amd64</span><a class="button sm" href="/downloads/kive-v0.11.0-linux-amd64.tar.gz" title="kive-v0.11.0-linux-amd64.tar.gz">Download</a></li><li><span class="cli-platform">linux-arm64</span><a class="button sm" href="/downloads/kive-v0.11.0-linux-arm64.tar.gz" title="kive-v0.11.0-linux-arm64.tar.gz">Download</a></li></ul><div class="command cli-install"><button type="button" class="copy-btn" data-copy="tar -xzf kive-v0.11.0-linux-amd64.tar.gz &amp;&amp; sudo mv kive /usr/local/bin/">Copy</button><pre><code>tar -xzf kive-v0.11.0-linux-amd64.tar.gz &amp;&amp; sudo mv kive /usr/local/bin/</code></pre></div><div class="command cli-sums"><button type="button" class="copy-btn" data-copy="8f7e519b4ff4989e05e5498a1a00e19594361047dddf310114f9036031b383bc  kive-v0.11.0-linux-amd64.tar.gz
+732cbe1c25c5509ac4502c955dbf19bc130946f4d49cadeaad9b8638af9e2fb2  kive-v0.11.0-linux-arm64.tar.gz">Copy</button><pre><code>8f7e519b4ff4989e05e5498a1a00e19594361047dddf310114f9036031b383bc  kive-v0.11.0-linux-amd64.tar.gz
+732cbe1c25c5509ac4502c955dbf19bc130946f4d49cadeaad9b8638af9e2fb2  kive-v0.11.0-linux-arm64.tar.gz</code></pre></div></section></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

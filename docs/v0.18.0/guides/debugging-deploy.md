@@ -17,6 +17,7 @@ Structured checklist for **`kive deploy`** failures, skipped jobs, partial rollo
 ```text
 1. kive deploy --dry-run          # would deploy run? which jobs?
 2. kive cat deployments [--jobs J]     # per-allocation rollout state
+2b. kive cat deploy-history [--jobs J] # last overall deploys + per-job failed/skipped
 3. kive cat allocations [--jobs J]
 4. kive cat jobs                  # deployment_order (priority, seq), disabled flag
 5. kive build && kive deploy     # refresh plan hashes after workspace edit
@@ -27,6 +28,7 @@ Structured checklist for **`kive deploy`** failures, skipped jobs, partial rollo
 kive info
 kive deploy --dry-run
 kive cat deployments --jobs api
+kive cat deploy-history --jobs api --limit 10
 kive cat allocations --jobs api
 kive cat kv --jobs api
 ```
@@ -63,6 +65,17 @@ Interpret output:
 | `no deployment required` | All active allocations promoted (hashes + versions match) |
 | `deploy required` per job | That job will stage/rsync and run lifecycle (or **`sync`** when policy is **`never`**) |
 | `skip` / `already promoted` | **`JobNeedsRollout`** false for that job |
+
+---
+
+## Overall deploy history
+
+When a deploy fails or skips jobs at the plan level, **`kive cat deploy-history`** shows each recorded run’s status and a compact per-job outcome column (`deployed`, `skipped`, `failed`, `aborted`). Filter with **`--jobs`** to see only deploys that touched those jobs. See [info.md](/reference/cli/info#kive-cat-deploy-history).
+
+```bash
+kive cat deploy-history --limit 20
+kive cat deploy-history --jobs api,vault
+```
 
 ---
 

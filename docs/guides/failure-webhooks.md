@@ -226,7 +226,7 @@ KIVE_SERVE_TOKEN=... kive push
 | File omitted | Leave server copy unchanged |
 | Missing on server | Fall back to server default |
 
-**Push-only:** Settings UI and `GET /api/buckets/{id}/webhook` are **read-only**. Local authoring: [kive edit](/reference/cli/edit/) Connection → Webhook.
+**Push-only:** Settings UI and `GET /api/buckets/{id}/webhook` are **read-only**. Author `webhook.conf` in the local Git bucket root, then `kive build` and `kive push` (see above).
 
 ---
 

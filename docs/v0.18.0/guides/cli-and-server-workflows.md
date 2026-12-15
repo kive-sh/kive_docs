@@ -9,7 +9,7 @@ Documentation source is not covered by the public-domain dedication.
 -->
 
 
-The default product is the **CLI host** path (tutorial: hand-edit → `kive build` → `kive deploy`). The server path uses `kive server`, `kive push`, and `kive edit` from `make build`.
+The default product is the **CLI host** path (tutorial: hand-edit → `kive build` → `kive deploy`). The server path uses `kive server` and `kive push` from `make build`.
 
 Kive supports **two operating models**. Same workspace and manifests; different where the catalog lives and who SSHs to workers.
 

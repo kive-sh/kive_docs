@@ -297,7 +297,7 @@ version("2.1.0")
 min_kive_version("0.12.1")
 ```
 
-`kive build`, `kive deploy`, and `kive edit` import compare it with the running binary. A binary older than the declared release fails immediately:
+`kive build` and `kive deploy` compare it with the running binary. A binary older than the declared release fails immediately:
 
 ```text
 kit requires kive >= v0.12.1 (this binary is v0.9.5)

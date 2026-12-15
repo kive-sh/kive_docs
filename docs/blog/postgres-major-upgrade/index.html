@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Upgrade Postgres by logical replication — Kive</title><meta name="description" content="Move from postgres16 to postgres17, or postgres17 to postgres18, by copying with logical replication and cutting HAProxy over to the new job."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("kive-theme");
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          localStorage.setItem("kive-theme", theme);
+          localStorage.setItem("starlight-theme", theme);
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.Bdd_S4Ix.css"></head><body><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="header-inner"><a class="brand" href="/">Kive</a><nav class="site-nav" aria-label="Site"><a href="/">Overview</a><a href="/kits/">Kits</a><a href="/#get-kive">Download</a><a href="/blog/" aria-current="page">Articles</a><a href="/start/01-introduction/">Docs ↗</a><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme"><span class="theme-icon-light">Dark</span><span class="theme-icon-dark">Light</span></button></nav></div></header><main id="content" class="narrow"><article class="prose"><header class="article-header"><a class="back-link" href="/blog/">← Articles</a><p class="byline"><span>Reference Stacks</span><time datetime="2026-11-12T00:00:00.000Z">November 12, 2026</time><span>6 min read</span></p><h1>Upgrade Postgres by logical replication</h1><p class="lede">Move from postgres16 to postgres17, or postgres17 to postgres18, by copying with logical replication and cutting HAProxy over to the new job.</p><p class="article-tags">postgres17 · postgres18 · pgproxy · patroni</p></header><p>A major upgrade runs the new Postgres job beside the old one. <code>hook_migrate_from</code> copies roles, schema, and tables with logical replication. HAProxy keeps sending clients to the old primary until that primary is stopped, then the new job’s backup servers take the traffic.</p>
+<p><code>postgres17</code> accepts <code>postgres16</code>. <code>postgres18</code> accepts <code>postgres17</code>. The old job is not redeployed and its image is unchanged. The same steps are in <code>docs/migrate-from.md</code> inside the new job’s zip.</p>
+<p>Reads stay up. Writes pause twice: once if <code>start</code> has to turn on <code>wal_level=logical</code>, and again at <code>cutover</code>, from the moment the source becomes read-only until HAProxy fails the old servers.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Freeze DDL for the whole copy. Logical replication does not apply new tables, columns, or indexes created on the source after <code>start</code>.</p>
+<p>Take a fresh pgBackRest backup of the source. After cutover there is no path back onto that cluster. Writes that landed on the new job are absent from the old one. Restoring the backup from before <code>start</code> is the way back, and it drops those writes.</p>
+<p>Deploy the new job under its own name. Give it workers (the same hosts are fine when they have the memory) and leave its databases empty of user tables. Do not unpack it over the source job directory.</p>
+<p>On HAProxy, leave <code>postgres_job</code> pointed at the job that is serving and set <code>postgres_job_next</code> to the new job:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>job pgproxy {</span></span>
+<span class="line"><span>  postgres_job("postgres16");</span></span>
+<span class="line"><span>  postgres_job_next("postgres17");</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<p><code>kive deploy --jobs pgproxy</code> is a soft reload. <code>haproxy.cfg</code> is in <code>reload_globs</code>. The new servers are <code>backup</code> lines with the same Patroni <code>/primary</code> check. They receive nothing while any old server is up. <code>fastinter 500ms</code> makes HAProxy notice a dead primary in about a second and a half.</p>
+<p>These objects are not in the publication: large objects, unlogged tables, and sequences. <code>status</code> and <code>cutover</code> copy sequence values with <code>setval</code>. <code>start</code> stops if a table has no primary key and no replica identity, or if the source uses an extension the new image cannot install.</p>
+<h2 id="copy">Copy</h2>
+<p>Run the hook on the new job. Arguments go after <code>--</code>.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> start</span><span style="color:#79B8FF"> --dry-run</span></span>
+<span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> start</span></span>
+<span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> status</span></span></code></pre>
+<p><code>start</code> checks the source, sets <code>wal_level=logical</code> when it is not already logical, copies roles and schema, and creates a subscription per database. The <code>wal_level</code> change restarts replicas, switches over once, and restarts the old leader. That is the first write pause. <code>start</code> is safe to run again. <code>--databases app,other</code> limits the list. The default is every non-template database that has user tables.</p>
+<p>For 17 to 18, use the new job name and the previous major:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres18</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> start</span></span>
+<span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres18</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> status</span></span></code></pre>
+<p><code>status</code> prints, per database, how many tables are ready, the slot lag in bytes, and the apply and sync error counts (<code>none</code> when both are zero). When every table is ready it also copies sequences, so the copy during cutover is a small delta. Run it again any time the subscription has been copying. The subscription keeps up with later writes, including a transaction that stays open and then commits. A transaction larger than <code>logical_decoding_work_mem</code> (64MB) is streamed before commit. Those rows become visible on the new primary only after the source transaction commits.</p>
+<p>When <code>status</code> says every table is ready, analyze the new primary so the planner has statistics:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">vacuumdb</span><span style="color:#79B8FF"> --all</span><span style="color:#79B8FF"> --analyze-in-stages</span></span></code></pre>
+<p>Run that on the new job’s leader, through local trust inside the container.</p>
+<h2 id="cut-over">Cut over</h2>
+<p><code>cutover</code> needs <code>--yes</code>, every table ready, and lag under <code>--max-lag-mb</code> (default 16).</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> cutover</span><span style="color:#79B8FF"> --yes</span></span></code></pre>
+<p>It checkpoints the source, sets <code>default_transaction_read_only=on</code>, drains until the subscriber has every byte, copies sequences again, drops the subscriptions, pauses Patroni so an old replica cannot promote, and stops the old units together. HAProxy is still aimed at the old servers during that freeze, because backup servers are used only when every normal server is down. Clients see the write pause from the read-only switch until the old Postgres process is gone and HAProxy’s fast check fails it.</p>
+<p>If the drain exceeds <code>--drain-timeout</code> (default 30 seconds), the hook turns read-only off, reloads, resumes Patroni, and leaves the source serving. Nothing has been stopped.</p>
+<p>To drop the copy before cutover:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> hooks</span><span style="color:#9ECBFF"> hook_migrate_from</span><span style="color:#9ECBFF"> postgres17</span><span style="color:#79B8FF"> --</span><span style="color:#79B8FF"> --from</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --step</span><span style="color:#9ECBFF"> abort</span><span style="color:#79B8FF"> --yes</span></span></code></pre>
+<p><code>abort</code> needs <code>--yes</code> and a living source leader. It drops the subscriptions, the publication, the permanent slots, and the <code>kive_migrate</code> role, and clears read-only. <code>wal_level</code> stays as it is. After cutover has stopped the source, <code>abort</code> refuses.</p>
+<h2 id="after-cutover">After cutover</h2>
+<p>HAProxy is already sending traffic to the new job. Make that the steady configuration and deploy again:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>job pgproxy {</span></span>
+<span class="line"><span>  postgres_job("postgres17");</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<p>Remove <code>postgres_job_next</code>. Then forget the old job and take a new full backup on the job that is serving. The source stanza has a different system identifier.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">kive</span><span style="color:#9ECBFF"> job</span><span style="color:#9ECBFF"> stop</span><span style="color:#9ECBFF"> postgres16</span><span style="color:#79B8FF"> --forget</span></span></code></pre>
+</article></main><footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/">Kive</a><p>Open source PaaS and versioned Quadlet kits for self-hosted infrastructure.</p></div><nav class="footer-nav" aria-label="Directory"><div><h2>Kits</h2><a href="/kits/">All kits</a><a href="/kits/kive-server/">Kive server</a><a href="/kits/zookeeper/">ZooKeeper</a><a href="/kits/postgres/">Postgres</a><a href="/kits/kafka/">Kafka</a><a href="/kits/observe/">Observe</a></div><div><h2>Articles</h2><a href="/blog/">All articles</a><a href="/blog/job-zip/">What a job zip contains</a><a href="/blog/postgres-ha-order/">Postgres deploy order</a><a href="/blog/postgres-major-upgrade/">Postgres major upgrade</a><a href="/blog/wasm-hooks-and-quadlets/">WASM hooks and Quadlets</a></div><div><h2>Docs</h2><a href="/#get-kive">Download</a><a href="/download/">CLI archives</a><a href="/start/01-introduction/">Introduction</a><a href="/guides/prepare-worker/">Prepare a worker</a><a href="/reference/manifest/">Manifest reference</a><a href="/reference/cli/commands/">CLI commands</a></div></nav></div></footer><script>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            const next = cur === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+              localStorage.setItem("kive-theme", next);
+              localStorage.setItem("starlight-theme", next);
+            } catch {}
+          });
+        }
+
+        document.querySelectorAll("[data-copy]").forEach((node) => {
+          node.addEventListener("click", async () => {
+            if (!(node instanceof HTMLElement)) return;
+            const text = node.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return;
+            }
+            const prev = node.textContent;
+            node.textContent = "Copied";
+            window.setTimeout(() => {
+              node.textContent = prev;
+            }, 1200);
+          });
+        });
+      })();
+    </script></body></html>

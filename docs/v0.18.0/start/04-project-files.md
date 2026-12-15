@@ -38,7 +38,7 @@ You can run **`kive`** from a subdirectory of the bucket, or set **`BUCKET_ROOT`
 
 **Rule:** if it is under **`workspace/`**, you change it and run **`kive build`**. Worker runtime dirs (`data/`, `logs/` on the worker) are created by your Makefile, not checked into workspace.
 
-Hand-edit these files after `kive init`. A local loopback UI (`kive edit`) is also available. See [`kive edit`](/reference/cli/edit).
+Hand-edit these files after `kive init`.
 
 ---
 

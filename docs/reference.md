@@ -61,7 +61,6 @@ For step-by-step learning, start with the [tutorial](/start/). For workflows, se
 | [cli/run-command](/reference/cli/run-command) | `kive run_command` |
 | [cli/worker](/reference/cli/worker) | `kive worker trust`, `kive worker facts`, `kive worker uptime`, `kive worker sysstat` |
 | [cli/gc](/reference/cli/gc) | `kive gc` |
-| [cli/edit](/reference/cli/edit) | `kive edit` |
 | [cli/push](/reference/cli/push) | `kive push` |
 | [cli/server](/reference/cli/server) | `kive server` |
 | [cli/info](/reference/cli/info) | `kive info`, `kive cat` |

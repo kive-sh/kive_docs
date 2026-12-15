@@ -360,7 +360,7 @@ only remote source mutations. The source-file API only reads regular files in
 
 Server owns `bucket.json` (`project` / `name`), `data/` (including
 `data/.ssh/known_hosts`), `logs/`, and `secrets/`. Bucket create/update/delete,
-SSH-key upload/removal, worker trust, build,
+SSH-key upload/removal, worker trust, worker setup, build,
 deploy, promote (force), probes, job controls (including stop with **`forget`**),
 hooks, GC, init/upgrade, run cancellation, and all read-only catalog
 views remain available remotely. The source-file API permanently excludes `data/`,
@@ -391,14 +391,14 @@ Full per-endpoint reference: open `/docs/` on a running server instance (or fetc
 | Source settings | `GET …/settings/kive`, `…/settings/bucket`, `…/settings/job_resources/{selector}`, `…/files/{path}` (read-only); `GET …/templates`; `GET …/workspace/disabled.conf` |
 | Source revisions | `GET …/source/revisions`; `POST …/source/rollback` |
 | SSH key | `GET/PUT/DELETE …/secrets/ssh_key` |
-| Workers | `GET …/workers`, `GET …/cat/workers` (catalog after build); `POST …/workers/{trust\|facts\|uptime\|sysstat}`; worker definitions are push-owned (`workers.conf`), catalog via build |
+| Workers | `GET …/workers`, `GET …/cat/workers` (catalog after build); `POST …/workers/{trust\|facts\|uptime\|sysstat\|setup}`; worker definitions are push-owned (`workers.conf`), catalog via build. **`setup`** installs missing deploy tools and applies the host profile as root (same as **`kive worker setup`** — [worker.md](/reference/cli/worker)) |
 | Ship | `POST …/push`, `…/build`, `…/deploy`, `…/gc`, `…/run_command`, `…/hooks` → `{ "run_id" }` (exclusive). `GET …/deploy-schedule` is the read-only automatic deploy window |
 | Health sample | `POST …/health_check` → `{ "run_id" }` — background sample for the Health tab; does not take the exclusive slot. Second sample is **409**; exclusive ops cancel an in-flight sample |
 | Health status | `GET …/health/status`, `GET …/health/status/{job}`, `GET …/health/status/workers`, `GET …/health/status/workers/{ip}` — banner state, one Workers SSH strip, job uptime strips, and host failure history (see UI **Health** page) |
 | Promotion | `GET …/promotion`; `POST …/promote`; `GET …/source/revisions/markers`; `GET`/`DELETE …/markers/{consumerId}` — [guide](/guides/bucket-promotion/) |
 | Webhook | `GET …/webhook` (read-only) — [guide](/guides/failure-webhooks/) |
 | Runs | `GET …/runs`, `…/runs/{id}`, long-poll `…/runs/{id}/logs?after=&timeout=`, cancel `POST …/runs/{id}/cancel` |
-| Catalog | `GET …/info`, `…/cat/{workers\|jobs\|allocations\|deployments\|hooks\|ports\|kv\|certs}` — no `prometheus` resource (CLI-only: `kive cat prometheus`) |
+| Catalog | `GET …/info`, `…/cat/{workers\|jobs\|allocations\|deployments\|hooks\|ports\|kv\|certs}` — no `prometheus` resource (CLI-only: `kive cat prometheus`); `GET …/deploy-history` mirrors `kive cat deploy-history` (`jobs`, `limit`) |
 | Jobs | files `GET …/jobs/{job}/files…`; `POST …/jobs/{job}/{start\|stop\|restart\|status}` → `{ "run_id" }` (`stop` accepts `forget` query/body; status is async like the other actions — poll the run, not a sync GET) |
 
 Long-running build/deploy/health/gc/hooks/run_command/worker probes/job control: poll run status and long-poll logs.
@@ -471,7 +471,7 @@ Vanilla HTML/JS embedded in the binary.
 
 **Can (remote):**
 
-- Create / rename / delete buckets; upload or remove the worker SSH private key; worker trust (including force)
+- Create / rename / delete buckets; upload or remove the worker SSH private key; worker trust (including force) and worker **Setup** (confirm, then install tools + host profile as root)
 - Init / upgrade schema; build, deploy, health_check, gc
 - Run command, hooks (`cli`), job start/stop/restart/status (including stop **forget**), worker facts/uptime/sysstat
 - Read-only catalog, source files, templates, `disabled.conf`, deployments, Activity with cancel
@@ -485,7 +485,7 @@ Vanilla HTML/JS embedded in the binary.
 UI surfaces:
 
 - Projects / buckets
-- Workers (read-only definitions plus facts, uptime, sysstat, and trust actions)
+- Workers (read-only definitions plus facts, uptime, sysstat, trust, and **Setup** actions)
 - Read-only source configuration plus server-owned SSH key, init/upgrade, and bucket controls
 - Catalog filters
 - Run command — shell on workers (`kive run_command`) with workers/labels, concurrency, health check / ignore-failure

@@ -12,7 +12,7 @@ Kive resolves the **bucket root** automatically: if **`BUCKET_ROOT`** is set, th
 
 Configuration files: [configuration.md](/reference/configuration) · KV: [KV persistence](/reference/kv/persistence) · Templates: [templates.md](/reference/templates)
 
-**Exclusive bucket lock:** Bucket-scoped CLI commands take a non-blocking exclusive flock on **`data/kive.lock`**. A second CLI (or a server async run on the same bucket) fails with **`bucket busy: another kive operation is in progress`**. **`kive init`**, **`kive version`**, and **`kive health_check`** do not hold this lock. **`kive health_check`** stays in the foreground and still honors **`--wait`**; it only reads the catalog, so it can overlap an exclusive command. **`kive server`** and **`kive edit`** do not hold it for the whole process; `edit` acquires it only around writes and Validate (build). The server acquires it per async run. See [server.md](/reference/cli/server#exclusivity-and-cancel).
+**Exclusive bucket lock:** Bucket-scoped CLI commands take a non-blocking exclusive flock on **`data/kive.lock`**. A second CLI (or a server async run on the same bucket) fails with **`bucket busy: another kive operation is in progress`**. **`kive init`**, **`kive version`**, and **`kive health_check`** do not hold this lock. **`kive health_check`** stays in the foreground and still honors **`--wait`**; it only reads the catalog, so it can overlap an exclusive command. **`kive server`** does not hold it for the whole process; the server acquires it per async run. See [server.md](/reference/cli/server#exclusivity-and-cancel).
 
 ## Workflow commands
 
@@ -30,7 +30,6 @@ Included in `make build`.
 
 | Command | Summary | Details |
 |---------|---------|---------|
-| `kive edit` | Local loopback UI to configure hosts, jobs, and conf (no auth) | [edit.md](/reference/cli/edit) |
 | `kive push` | Replace server bucket source from a disposable local build (`push.conf` `server` + `bucket_id`); always local-builds then uploads; always runs a server build (optional `--server-deploy`, `--label`, `--ca-cert`, `--skip-tls-verify`) | [push.md](/reference/cli/push) |
 | `kive push revisions` | Show current vs last-successful retained source revisions | [push.md](/reference/cli/push) |
 | `kive push rollback` | Roll server source back to a retained revision and rebuild | [push.md](/reference/cli/push) |
@@ -46,6 +45,8 @@ Included in `make build`.
 | `kive cat jobs` | Job catalog (includes **`deployment_order`** as `order (priority, seq)`, and `signed`/`unsigned` provenance) |
 | `kive cat allocations` | Job × worker rows (`--jobs`, `--workers` filters; includes worker **`zone`**) |
 | `kive cat deployments` | Allocation hashes, versions, rollout state (`--jobs`, `--workers`) |
+| `kive cat deploy-history` | Newest-first overall deploys with per-job outcomes (`--jobs`, `--limit`; non-dry-run only) | [info.md](/reference/cli/info#kive-cat-deploy-history) |
+| `kive cat connect` | Client connection cards from manifest `connect` blocks (`--jobs`, `--app`) | [info.md](/reference/cli/info#kive-cat-connect) |
 | `kive cat hooks` | Commands from manifests |
 | `kive cat ports` | Declared ports per job; use `--listeners` for allocation endpoints |
 | `kive cat certs` | TLS CA and leaf certs with expiry (`--jobs`, `--workers`) — [certs.md](/reference/certs#inspecting-certificates-kive-cat-certs) |
@@ -355,7 +356,7 @@ kive build
 kive deploy
 kive health_check        # optional
 # day-2: kive job *, kive hooks, kive worker facts, kive run_command, kive gc
-# optional: kive edit, kive push, kive server
+# optional: kive push, kive server
 ```
 
 Operations: [disable and drain](/guides/disable-and-drain), [rolling-deploy](/guides/rolling-deploy), [debugging-deploy.md](/guides/debugging-deploy).
