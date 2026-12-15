@@ -143,7 +143,7 @@ Operator maintenance and testing. Batched over non-removed allocations; KV commi
 | Rule | Detail |
 |------|--------|
 | Command name | Prefix **`hook_`** |
-| Script | `_hooks/<name>/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook. |
+| Script | `_hooks/<name>/hook.wasm`, else the shared `_hooks/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook. |
 
 ```text
 hook hook_init {
@@ -163,6 +163,8 @@ hook hook_rotate_password {
 
 A hook is a wasip1 module at `_hooks/<name>/hook.wasm`. Source for that hook lives in the same directory. Kive runs the module in-process (no `wasmtime` on PATH, and no need to match the CLI host OS or CPU). The guest gets the allocation environment and arguments. The staged `_hooks` directory is the guest working directory, so the hook reads its source at `/<name>/`.
 
+One module can serve every hook of a job. Put it at `_hooks/hook.wasm` and dispatch on `HOOK` (`kivewasm.HookName()`). A `_hooks/<name>/hook.wasm` takes precedence for that hook. Kits ship one shared module so a job archive holds a single copy.
+
 WASI preview 1 cannot open TCP connections. The host import `kive.call` dispatches the guest call to the in-process runtime handler. The Go SDK [`kivewasm`](https://github.com/kive-sh/kive/tree/main/hooks/sdk/go/kivewasm) wraps that import (`AllocationID`, `IsOneShot`, KV, secrets, demands, semaphores, HTTP, TLS, TCP, SSH).
 
 ```bash
@@ -170,7 +172,7 @@ cd workspace/jobs/api/_hooks/hook_smoke_test
 GOOS=wasip1 GOARCH=wasm go build -o hook.wasm .
 ```
 
-`kive build` checks that `_hooks/<name>/hook.wasm` exists. It does not compile the module. A file at `_hooks/<name>.wasm` is not a hook. Anything else in `_hooks/` (`.py`, `.ts`, `.js`, `.rb`, `.sh`, or an extensionless binary) is not a hook implementation.
+`kive build` checks that `_hooks/<name>/hook.wasm` or `_hooks/hook.wasm` exists. It does not compile the module. A file at `_hooks/<name>.wasm` is not a hook. Anything else in `_hooks/` (`.py`, `.ts`, `.js`, `.rb`, `.sh`, or an extensionless binary) is not a hook implementation.
 
 ---
 
@@ -203,7 +205,7 @@ db_password = "{{ getSecret "db_password" 0 }}"
 
 ## Checklist
 
-1. Add `_hooks/<name>/hook.wasm` (source may sit beside it). A flat `_hooks/<name>.wasm` is not accepted.
+1. Add `_hooks/<name>/hook.wasm` (source may sit beside it), or one shared `_hooks/hook.wasm`. A flat `_hooks/<name>.wasm` is not accepted.
 2. Register in **`job.conf`** with **`executed_on`** and optional **`demands { ... }`** (job-only `job("other")` is the usual case; add `hook("...")` only when you need a specific hook on the other job).
 3. **`kive build`**
 4. Test: **`kive hooks hook_<name> [job] [-- <args...>] --verbose`** (if `cli` listed)
@@ -220,7 +222,7 @@ Single-batch runs (`BATCH_COUNT=1`): [hook-one-shot.md](/guides/hook-one-shot).
 | `NotFoundError` | Command not allowed for this event on this job |
 | `RunError` | One or more allocations failed |
 | `WorkerFailure` | Script exited non-zero or SSH failure |
-| File not found | Missing `_hooks/<name>/hook.wasm` |
+| File not found | Missing both `_hooks/<name>/hook.wasm` and `_hooks/hook.wasm` |
 
 HTTP API errors: [hook-api.md](/reference/hook-api#http-api-errors).
 

@@ -65,7 +65,7 @@ Deploy keeps **`data/kive.db`** aligned with what workers already received:
 2. **Host tools**: `bash`, `ssh`, `rsync`, and `python3` on the CLI host (`bun` when any hook uses `.ts`/`.js`; `ruby` when any hook uses `.rb`). Paths may be overridden in **`kive.conf`**. Deploy checks these before syncing.
 3. **`kive.conf`**: `ssh.user`, `ssh.key` (under `secrets/`), optional `ssh.use_sudo`.
 4. Workers reachable by SSH from the kive CLI host; ensure `secrets/worker.key` is authorized on workers.
-5. Each worker has **`python3`**, **`make`**, **`rsync`**, **`bash`**, and **`timeout`** on `PATH`. When `ssh.use_sudo` is true, **`sudo`** must work. Deploy SSH-checks workers before syncing.
+5. The SSH user can run passwordless **`sudo -n`** on each worker (or is root). Deploy runs worker setup before syncing: it pins unpinned host keys, then installs **`python3`**, **`make`**, **`rsync`**, **`bash`**, **`timeout`**, **`podman`** (and **`sudo`** when `ssh.use_sudo` is true) when missing.
 6. Each active job has a **`Makefile`** (or **`Makefile.bt`** / **`.tpl`** source) stored in `job_files` at build and materialized at deploy. **`job_control`** replaces Makefile lifecycle at deploy time but does not exempt the job from the build-time Makefile requirement.
 
 ---
@@ -76,7 +76,7 @@ Deploy keeps **`data/kive.db`** aligned with what workers already received:
 flowchart TB
   START([kive deploy]) --> TX[Open DB transaction + kv.Initialize]
   TX --> API[Start in-process hook runtime]
-  API --> PRE[Check prerequisites: host tools + worker SSH]
+  API --> PRE[Host tools + worker setup: trust new hosts, install tools, host profile]
   PRE --> BUMP[Early generation bump + stage worker.json / jobs.json / bin/]
   BUMP --> HASH[Plan hash refresh: stage trees + detect skip/restart/reload]
   HASH --> PD[Global pre_deploy hooks]
@@ -96,7 +96,7 @@ Step-by-step list (same order):
 ```text
 Open DB transaction + kv.Initialize
 Start in-process hook runtime
-Check deploy prerequisites (host tools, worker SSH)
+Check host tools, then worker setup over SSH (pin unpinned host keys, install missing tools, apply host profile)
 Early generation bump (+1, in-tx) + prepare worker.json / jobs.json / bin/ for all workers
 Plan hash refresh (all deployable jobs, respects --jobs filter):
   stage + plan hash refresh (skip detection)
@@ -125,6 +125,8 @@ Commit transaction (promotes always; generation only if clean)
 VACUUM kive.db
 Return joined errors if any job failed
 ```
+
+Before the generation bump, deploy runs the same worker setup as **`kive worker setup`**: for each catalog worker without a pin in **`data/.ssh/known_hosts`**, it runs **`ssh-keyscan`** (existing pins are left alone), then installs missing tools (`python3`, `make`, `rsync`, `bash`, `timeout`, `podman`, and `sudo` when `ssh.use_sudo` is true), enables `podman.service` and `podman.socket`, creates `/opt/kive` owned by `ssh.user`, and applies the host profile from `kive.conf` as root. Setup failure stops deploy before the generation bump. Per-job checks still verify `/opt/kive/host-profile` and kube limit requirements against job manifests. A job `host_profile` block is checked, not written. `--dry-run` does not SSH to workers for this step. After a worker reinstall, re-pin with **`kive worker trust -w <ip> --force`** from a trusted network.
 
 ---
 
@@ -354,7 +356,7 @@ restart:
 reload:
 ```
 
-Job `data/`, `logs/`, `bin/`, and `run/` on workers are excluded from rsync transfer (`--exclude=jobs/*/data`, etc.) and protected from `--delete` via rsync `P` filter rules so runtime state survives **rolling upgrades**. `run/` is the tmpfs for `memory(true)` secret files. Allocation removal uses a separate reconcile cleanup that deletes **`bin/`** and unmounts **`run/`** (see [Removed and disabled allocations](#removed-and-disabled-allocations)).
+Job `data/`, `logs/`, `bin/`, `run/`, and `credstore/` on workers are excluded from rsync transfer (`--exclude=jobs/*/data`, etc.) and protected from `--delete` via rsync `P` filter rules so runtime state survives **rolling upgrades**. Memory secrets (`memory(true)`, or any `secret` rule at `run/<name>`) are encrypted under `/opt/kive/<bucket>/jobs/<job>/credstore/`. The Quadlet unit decrypts them into `/run/kive-<bucket>-<job>/` on start, including boot. Allocation removal unmounts a leftover `run/` tmpfs and deletes `credstore/` with the other deployed job files (see [Removed and disabled allocations](#removed-and-disabled-allocations)).
 
 Any job subdirectory whose name starts with **`_`** (for example **`_hooks/`**, **`_prometheus/`**, **`_docs/`**) is **host-local**: it is staged on the CLI host, excluded from worker rsync (`--exclude=_*/`), and omitted from the allocation content hash so edits there do not trigger restart/reload.
 
@@ -546,8 +548,6 @@ If the manifest registers **`job_control`**, default **`start` / `restart` / `re
 | `worker.json` | `bucket_id`, `worker_id`, labels, `generation` |
 | `jobs.json` | Active jobs on this worker (removed jobs omitted) |
 | `bin/runner.py`, `bin/worker.py` | Embedded helpers |
-| `bin/apply_iptables` | Present when **`iptables(true)`** in **`workspace/bucket.conf`** |
-| `etc/iptables.rules` | Present when **`iptables(true)`** — per-worker `iptables-restore` fragment from port **`protocol`** / **`exposure`** |
 | `jobs/<job>/` | Copy of `job_files` + rendered `.tpl` + `certs/` |
 
 ### Rsync
@@ -555,8 +555,7 @@ If the manifest registers **`job_control`**, default **`start` / `restart` / `re
 - From the bucket directory on the CLI host to **`agent@<worker>:/opt/kive/<bucket_id>/`** (user from `kive.conf`).
 - **Staging rsync**: per rollout/reconcile batch via **`syncWorkerFiles`** (filter includes only jobs in that batch).
 - **Certificate rsync**: before the job sync, kive creates each selected job's worker-side **`certs/`** directory if needed. The job-tree pass excludes and protects that directory; a second filtered pass updates only its contents with **`--inplace`** and deletes obsolete certificate files. This preserves the directory inode used by live bind mounts while refreshing PEM bytes.
-- **Final metadata rsync**: one pass on **all catalog workers** — refreshes **`jobs.json`** and **`bin/`** (and **`etc/`** when iptables is enabled). Job trees untouched. Runs even after soft cancel. **`worker.json`** is included only when every job in the run skipped or deployed successfully (health failures / cancel count as unclean; remotes keep the previous `worker.json` and catalog **`generation`** is reverted). Mid-rollout job rsync never transfers `worker.json`.
-- When **`iptables(true)`**, after metadata rsync each worker runs **`/opt/kive/<bucket_id>/bin/apply_iptables <bucket_id>`**, which loads **`etc/iptables.rules`** into a bucket-scoped chain (`KIVE_<id>`). Missing `iptables` / `iptables-restore` on the worker fails that deploy step.
+- **Final metadata rsync**: one pass on **all catalog workers** — refreshes **`jobs.json`** and **`bin/`**. Job trees untouched. Runs even after soft cancel. **`worker.json`** is included only when every job in the run skipped or deployed successfully (health failures / cancel count as unclean; remotes keep the previous `worker.json` and catalog **`generation`** is reverted). Mid-rollout job rsync never transfers `worker.json`.
 
 ### Templates (`.tpl`)
 

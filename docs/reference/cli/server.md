@@ -10,7 +10,7 @@ Documentation source is not covered by the public-domain dedication.
 
 Included in `make build`.
 
-Run a local **kive server**: HTTP JSON API plus a simple HTML UI for managing multiple kive buckets.
+Run one local **kive server**: HTTP JSON API plus a simple HTML UI for managing multiple kive buckets. One process owns `--root`. Each bucket catalog is SQLite at `data/kive.db`.
 
 ```bash
 kive server --root /path/to/server-root --token "$KIVE_SERVE_TOKEN"
@@ -39,13 +39,13 @@ Swagger UI and `/openapi.yaml` are served from the binary and work offline.
 
 ## MCP
 
-Streamable HTTP MCP is on the same listener at `/mcp`, with the same bearer token as the HTTP API. Clients send `Authorization: Bearer <token>`. Read tools are always registered: `list_buckets`, `get_bucket`, `list_workers`, `get_health`, `list_runs`, `get_run`, `get_run_logs`, `deploy_history`, `list_runbooks`, `get_runbook`, `cat` (`workers`, `allocations`, `deployments`), `cat_ports`, `observe_alerts`, `observe_alert_history`, `observe_alert_analytics`, `clickhouse_logs`, `prometheus_metrics`, `prometheus_query`, and `list_run_command_scripts`.
+Streamable HTTP MCP is on the same listener at `/mcp`, with the same bearer token as the HTTP API. Clients send `Authorization: Bearer <token>`. Read tools are always registered: `list_buckets`, `get_bucket`, `list_workers`, `get_worker`, `get_health`, `list_runs`, `get_run`, `get_run_logs`, `deploy_history`, `list_runbooks`, `get_runbook`, `cat` (`workers`, `jobs`, `allocations`, `deployments`, `hooks`, `ports`, `kv`, `certs`, `prometheus`), `cat_ports`, `cat_connect`, `bucket_info`, `get_kive_settings`, `get_bucket_settings`, `list_job_resources`, `get_job_resources`, `list_dashboards`, `get_dashboard`, `list_job_files`, `get_job_file`, `list_source_revisions`, `list_promotion_markers`, `get_promotion_marker`, `get_promotion`, `get_deploy_schedule`, `prometheus_status`, `clickhouse_status`, `observe_alerts`, `observe_alert_history`, `observe_alert_analytics`, `clickhouse_logs`, `prometheus_metrics`, `prometheus_query`, and `list_run_command_scripts`. `cat` `kv` stays redacted. `cat` `ports` lists declared ports; `cat_ports` lists listeners. `get_dashboard` and `get_job_file` cap text at 32KB. `prometheus_status` and `clickhouse_status` follow `features.observe`. `get_promotion` and the promotion-marker tools follow `features.promotion`.
 
 `cat_ports` lists allocation listener endpoints (`kive cat ports --listeners`): one row per allocation and declared port, with `allocation_id`, `worker_ip`, `job`, `name`, `port`, `protocol`, `exposure`, and `endpoint` (`worker_ip:port`). Optional `jobs` and `workers` filters narrow the rows. An empty catalog returns `listeners: []`. The result is capped at 32KB.
 
 `clickhouse_logs` reads ClickHouse logs for one job. Omit `sql` for the guided `kive.logs` query; `job` is required, and `allocation` is an allocation id or worker IP that narrows the query to that allocation. Optional filters are `from`, `to`, `search`, `preset`, and `max_rows`. Pass `sql` for a single read-only statement; `allocation` is not applied to custom SQL. `prometheus_metrics` lists live metric names for one job (`kive_job` label). `job` is required. Optional `q` is a case-insensitive substring filter. When `truncated` is true, pass `q` to narrow the list. `prometheus_query` runs PromQL for one job. Call `prometheus_metrics` first to discover names. `job` adds a `kive_job` label matcher. `allocation` (an allocation id or worker IP; requires `job`) adds an `instance` matcher for that worker. Omit `query` when `job` is set to check `up{kive_job="..."}`. A query with no `job` stays unscoped. Set `start`, `end`, and `step` together for a range query. These observe tools follow `features.observe`, return `configured: false` when that backend is not set, and cap the result at 32KB. `get_health` and `health_check` also follow `features.observe`.
 
-`build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, `worker_facts`, `worker_uptime`, `worker_sysstat`, and `job_status` are registered only when MCP actions are enabled (`mcp_actions(true)` in `kive.server.conf`, `KIVE_MCP_ACTIONS`, or `--mcp-actions`). Those tools start the same async runs as the HTTP API and return a `run_id`. `deploy` defaults to `dry_run: true`; a real deploy, `force`, `promote`, `cancel_run`, `run_command`, and `hooks` require `confirm: true`. `job_status` starts `kive job status` for one job. Set `allocation` to one allocation id or worker IP, or `allocations` to a comma-separated list of worker IPs; omit both to check every allocation of the job. Read the worker output with `get_run` and `get_run_logs`.
+`build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, `worker_facts`, `worker_uptime`, `worker_sysstat`, `job_status`, `job_start`, `job_stop`, `job_restart`, `gc`, `source_rollback`, and `delete_promotion_marker` are registered only when MCP actions are enabled (`mcp_actions(true)` in `kive.server.conf`, `KIVE_MCP_ACTIONS`, or `--mcp-actions`). The run tools start the same async runs as the HTTP API and return a `run_id`. `deploy` defaults to `dry_run: true`; a real deploy, `force`, `promote`, `cancel_run`, `run_command`, `hooks`, `job_start`, `job_stop`, `job_restart`, `gc`, `source_rollback`, and `delete_promotion_marker` require `confirm: true`. `job_status`, `job_start`, `job_stop`, and `job_restart` take one job. Set `allocation` to one allocation id or worker IP, or `allocations` to a comma-separated list of worker IPs; omit both to cover every allocation of the job. `job_stop` accepts `forget`. `gc` accepts optional `retain_days`. `source_rollback` accepts optional `revision`. `delete_promotion_marker` deletes one consumer marker and returns an acknowledgement, not a `run_id`. Read worker output with `get_run` and `get_run_logs`.
 
 Do not commit the token. Loopback `http://127.0.0.1:9090/mcp` works for a client on the same machine (Cursor, Claude Code, VS Code). A client that connects from another network needs the HTTPS URL of a non-loopback server.
 
@@ -145,27 +145,11 @@ Single quotes keep the shell from writing the token into the file.
 | `--addr` / `addr` | Default `127.0.0.1:9090`. Non-loopback binds (`0.0.0.0`, `:port`, …) **require** TLS. |
 | `--tls-cert` + `--tls-key` / `tls_cert` + `tls_key` | Required together for HTTPS and for any non-loopback listen address. |
 | `--max-concurrent-ops` / `max_concurrent_ops` | Max active **exclusive** async bucket operations server-wide. Default **2**. Explicit `0` = unlimited. Further exclusive starts return **503**. Health samples do not count. |
-| `--mcp-actions` / `KIVE_MCP_ACTIONS` / `mcp_actions` | Off by default. When set, `/mcp` registers `build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, `worker_facts`, `worker_uptime`, and `worker_sysstat`. |
+| `--mcp-actions` / `KIVE_MCP_ACTIONS` / `mcp_actions` | Off by default. When set, `/mcp` registers `build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, `worker_facts`, `worker_uptime`, `worker_sysstat`, `job_status`, `job_start`, `job_stop`, `job_restart`, `gc`, `source_rollback`, and `delete_promotion_marker`. |
 | `--webhook-file` / `KIVE_SERVE_WEBHOOK_FILE` / `webhook_file` | Optional. Path to a `0600` block-conf file of server-wide run webhook entries (same format as `webhook.conf`). |
 | `KIVE_SERVE_WEBHOOK_URL` | Optional. Direct server-wide run webhook URL (**not** in `kive.server.conf`). Wins over `webhook_file` when both are set. |
 | `--clickhouse-dsn` / `KIVE_CLICKHOUSE_DSN` | Optional. Server-wide ClickHouse HTTP URL fallback for the Logs UI (e.g. `http://user:pass@host:8123`). **Not** in `kive.server.conf`. Per-bucket override: root-level `observe.conf` `clickhouse.dsn` in the local Git bucket (empty `dsn` disables). |
 | `--clickhouse-dsn-file` / `KIVE_CLICKHOUSE_DSN_FILE` / `clickhouse_dsn_file` | Optional. Path to a `0600` file containing the ClickHouse HTTP DSN. Direct DSN wins when both are set. Prefer a read-only ClickHouse user. |
-| `--zk` / `KIVE_ZK` | Optional. ZooKeeper ensemble `host:port` (repeatable flag, or comma-separated env). When set, durable catalog rows go to ZooKeeper instead of `data/kive.db`. **Not** in `kive.server.conf`. Digest credentials are still required. Typical TLS client port is **2281**. |
-| `--zk-user` / `KIVE_ZK_USER` | ZooKeeper digest username. Required with `--zk`. **Not** in `kive.server.conf`. |
-| `--zk-password` / `KIVE_ZK_PASSWORD` | ZooKeeper digest password. Required with `--zk`. **Not** in `kive.server.conf`. |
-| `--zk-tls-ca` / `KIVE_ZK_TLS_CA` | Optional ZooKeeper client TLS. CA PEM that signed the ensemble certs. Required whenever any ZooKeeper TLS flag is set. Do not reuse `--tls-cert` (that is the kive HTTPS identity). |
-| `--zk-tls-cert` + `--zk-tls-key` / `KIVE_ZK_TLS_CERT` + `KIVE_ZK_TLS_KEY` | Optional mTLS client certificate and key (required together). |
-| `--zk-tls-server-name` / `KIVE_ZK_TLS_SERVER_NAME` | Optional TLS ServerName when members are reached by IP or share one SAN. Unset: each `host:port` hostname is used. |
-
-**ZooKeeper TLS:** Plaintext Dial remains the default when no `--zk-tls-*` files are set (typical port 2181). For a TLS ensemble, pass `--zk host:2281` (repeat per member) plus `--zk-tls-ca` and, for Netty mTLS, `--zk-tls-cert` and `--zk-tls-key`. Digest auth still runs after the TLS handshake.
-
-```bash
-./kive server --root /tmp/kive-server-root --token "$KIVE_SERVE_TOKEN" \
-  --zk zk1.example:2281 --zk zk2.example:2281 --zk zk3.example:2281 \
-  --zk-user kive --zk-password "$KIVE_ZK_PASSWORD" \
-  --zk-tls-ca /etc/kive/zk-ca.pem \
-  --zk-tls-cert /etc/kive/zk-client.pem --zk-tls-key /etc/kive/zk-client.key
-```
 
 **HTTP/2:** When TLS is enabled (`--tls-cert`/`--tls-key`), the server negotiates
 **HTTP/2 automatically** over ALPN — no flag or code change is required. Browsers
@@ -189,19 +173,26 @@ Verify the negotiated protocol with `curl -k --http2 -I https://127.0.0.1:9090/`
 (expect a `HTTP/2` status line) or the browser DevTools Network tab **Protocol**
 column (`h2`).
 
-## Docker
+## Container
 
-The private `Dockerfile` is Fedora 42 with one **`kive`** binary (CLI + server),
-plus host tools for deploy from the container (`bash`,
-`ssh`/`ssh-keyscan`, `rsync`, `python3`). `--root` must be an empty server root
+`Containerfile` is Red Hat UBI 9 (`ubi9/go-toolset:1.23` builder, `ubi9/ubi`
+runtime) with one **`kive`** binary (CLI + server), plus host tools for deploy
+from the container (`bash`, `coreutils`, `git`, `make`,
+`ssh`/`ssh-keyscan`/`ssh-keygen`, `openssl`, `python3`, `rsync`, `sqlite`,
+`tzdata`). `--root` must be an empty server root
 (not a bucket directory). Non-loopback `--addr` (`0.0.0.0:9090`) **requires TLS**.
 
+A published GitHub Release builds this image and pushes
+`ghcr.io/kive-sh/kive:<tag>` and `ghcr.io/kive-sh/kive:latest`
+(linux/amd64 and linux/arm64).
+
 ```bash
-docker build -t kive .
-docker run --rm -p 9090:9090 -e KIVE_SERVE_TOKEN \
+podman build -f Containerfile -t kive .
+podman run --rm -p 9090:9090 -e KIVE_SERVE_TOKEN \
   -v /var/lib/kive:/var/lib/kive \
   -v /etc/kive/tls:/etc/kive/tls:ro \
-  kive server --root /var/lib/kive --addr 0.0.0.0:9090 \
+  kive \
+  server --root /var/lib/kive --addr 0.0.0.0:9090 \
     --tls-cert /etc/kive/tls/cert.pem --tls-key /etc/kive/tls/key.pem
 ```
 
@@ -287,7 +278,7 @@ promotion {
 |-------|---------|
 | `enabled` | Server scheduler considers this bucket |
 | `source_bucket_id` | Upstream bucket id (6-char `[0-9a-z]`) |
-| `soak` / `soak_unit` | Bake time after a source deploy ends (`minutes`, `hours`, or `days`). Legacy `wait` / `wait_unit` are accepted on read and rewritten as soak when the file is installed. |
+| `soak` / `soak_unit` | Bake time after a source deploy ends (`minutes`, `hours`, or `days`). |
 | `selection` | `latest` (newest eligible) or `fifo` (after a fresh tip pull, oldest not yet applied) |
 | `step_delay` / `step_delay_unit` | Optional. With `fifo`, wait this long after each local promote finishes before the next auto-promote (`minutes`, `hours`, or `days`; omit or `0` = no gap). Not enforced for `latest`. |
 | `schedule` | Optional allow windows (`timezone` + `window { … }`; omit `timezone` to inherit from `kive.conf`) |

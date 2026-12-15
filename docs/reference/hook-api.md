@@ -45,7 +45,7 @@ Important details:
 |----------|---------|
 | `ALLOCATION_ID` | Allocation catalog id (6-char `[0-9a-z]`) |
 | `ALLOCATION_IP` | Worker host for this invocation |
-| `ALLOCATION_INDEX` | Zero-based index among non-removed peers (same as `<job>_allocation_index` in per-allocation KV) |
+| `ALLOCATION_INDEX` | Stable index assigned when this allocation joined (same as `<job>_allocation_index`). Removing an earlier member does not renumber survivors. The job key `allocation_index_by_host` lists `host=index` for every non-removed peer |
 | `JOB` | Job name |
 | `EVENT` | Event name (`pre_deploy`, `cli`, …) |
 | `COMMAND` | Command name |
@@ -436,7 +436,7 @@ cd workspace/jobs/<job>/_hooks/<name>
 GOOS=wasip1 GOARCH=wasm go build -o hook.wasm .
 ```
 
-`kive build` requires `_hooks/<name>/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook. It does not compile the module. An `interpreters` block in `kive.conf` is not accepted.
+`kive build` requires `_hooks/<name>/hook.wasm` or the shared `_hooks/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook. It does not compile the module. An `interpreters` block in `kive.conf` is not accepted.
 
 ## KV persistence by context
 

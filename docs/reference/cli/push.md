@@ -35,7 +35,9 @@ optional `templates/**`, and optional `workspace/commands/*.sh`. The server
 installs those files from the tar. Job, template, and command files are not
 catalog blobs. Deploy and the UI read `workspace/jobs/` after install. Local
 KV, CA keys, and runtime state are not transferred. Server `secrets/` stays
-preserved.
+preserved. **`kive certs rotate-ca`** edits only the local bucket's CA, so a
+push does not rotate the server bucket. Run that command on the server bucket
+itself. There is no server API for CA rotation.
 
 ## Replacement behavior
 
@@ -192,11 +194,16 @@ The CLI long-polls Activity logs until the run ends.
 | `--timeout` | Total upload and server follow-on timeout; default `30m` |
 | `--server-deploy` | After the server build, also deploy (same push worker) and stream logs |
 | `--label` | Optional overall version label for this revision; unique among retained revisions when set |
+| `--ca-cert` | PEM CA bundle path; merged into the OS trust store for HTTPS to `push.conf` `server` (private or self-signed server certs) |
+| `--skip-tls-verify` | Skip TLS certificate verification (insecure; mutually exclusive with `--ca-cert`) |
 
 Subcommands `revisions` and `rollback` also read `server` and `bucket_id` from
-`push.conf`. `rollback` accepts optional `--revision <hash>`.
+`push.conf`. `rollback` accepts optional `--revision <hash>`. They accept the
+same `--ca-cert` and `--skip-tls-verify` flags as the main command.
 
-TLS certificates use the operating system trust store. Credentials must not be
+By default TLS uses the operating system trust store. Point `--ca-cert` at the CA
+(or server certificate) that signed the server's `--tls-cert`, or use
+`--skip-tls-verify` only for ad hoc debugging. Credentials must not be
 placed in the server URL. The server rejects incompatible bundle
 versions, unsafe paths, excessive entries, oversized
 payloads, and pushes attempted while that bucket already has an active run

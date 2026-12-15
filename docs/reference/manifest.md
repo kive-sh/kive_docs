@@ -22,14 +22,14 @@ workspace/jobs/database/
 ├── Makefile.tpl        # alternative: deploy-time Go template
 ├── Makefile.tpl.bt     # alternative: both templates (.tpl.bt order)
 ├── vars.conf           # optional job config → vars/bucket/job/<job>
-├── _hooks/           # optional: <name>/hook.wasm plus source (host-local)
+├── _hooks/           # optional: hook.wasm or <name>/hook.wasm plus source (host-local)
 ├── *.tpl               # optional Go templates (rendered at deploy)
 └── _prometheus/        # optional metrics — see [guides/prometheus](/guides/prometheus) (host-local)
 ```
 
 **Host-local paths:** Any job subdirectory whose name starts with **`_`** (including **`_hooks/`** and **`_prometheus/`**) stays on the CLI host: not rsynced to workers, excluded from the allocation content hash. Build still indexes them in **`job_files`** for hooks and Prometheus assembly.
 
-**Reserved paths:** Do not add `data/`, `logs/`, `bin/`, or `run/` directly under the job folder. Those names are reserved for runtime directories on workers (`data/`, `logs/`, and `bin/` are typically created by `make start`). Deploy rsync excludes them from transfer and uses protect (`P`) filter rules so `--delete` never removes them on workers. **`kive build`** fails with `ErrInvalidJob` if any of these paths exist in the workspace. `run/` is a 1 MiB tmpfs for `memory(true)` secret files. A container restart leaves the mount in place. A worker reboot drops it, and the next deploy writes it again.
+**Reserved paths:** Do not add `data/`, `logs/`, `bin/`, `run/`, or `credstore/` directly under the job folder. Those names are reserved for runtime directories on workers (`data/`, `logs/`, and `bin/` are typically created by `make start`). Deploy rsync excludes them from transfer and uses protect (`P`) filter rules so `--delete` never removes them on workers. **`kive build`** fails with `ErrInvalidJob` if any of these paths exist in the workspace. `run/<name>` is the manifest path of a memory secret; a `secret` rule on that path implies `memory(true)`. The bytes are not stored there. Deploy encrypts them on the worker under `credstore/`, and the Quadlet unit places the plaintext at `/run/kive-<bucket>-<job>/<name>` while the unit is active. A reboot keeps the encrypted blob.
 
 Scaffold:
 
@@ -38,9 +38,10 @@ kive job create myservice --selectors worker
 kive job create compose_service --runtime=compose --selectors worker
 kive job create system_service --runtime=systemd --selectors worker
 kive job create quadlet_service --runtime=quadlet --selectors worker
+kive job create podman_service --runtime=podman --selectors worker
 ```
 
-The optional runtime value is a **creation scaffold**, not a manifest field or native Kive runtime. Compose, systemd, and Quadlet remain operator-owned implementations behind the required Makefile targets. The Compose scaffold also writes `docker-compose.yml.tpl` and `.dockerignore`; the systemd scaffold writes `job.service` and `job.service.d/harden.conf` (installed by the generated Makefile); the Quadlet scaffold writes `Makefile.bt`, `job.kube.tpl`, and `kube.yaml.tpl`. Deploy stages `quadlet.mk` when the Makefile includes it. See [`kive job create`](/reference/cli/job#runtime-scaffolds).
+The optional runtime value is a **creation scaffold**, not a manifest field or native Kive runtime. Compose, systemd, and Quadlet remain operator-owned implementations behind the required Makefile targets. The Compose scaffold also writes `docker-compose.yml.tpl` and `.dockerignore`; the systemd scaffold writes `job.service` and `job.service.d/harden.conf` (installed by the generated Makefile); the quadlet scaffold writes `Makefile.bt`, `kube.yml.tpl`, and a `kube` block in `job.conf`. Deploy stages `quadlet.mk` when the Makefile includes it. The podman scaffold writes a Makefile and `kube.yml.tpl` and does not write a `kube` block, so nothing starts that pod after reboot. See [`kive job create`](/reference/cli/job#runtime-scaffolds).
 
 Inspect built catalog:
 
@@ -64,6 +65,8 @@ Examples: `api`, `echo_server`, `prometheus`. Invalid: `API`, `_api`, `api_`, `a
 
 `kive job create` and `kive build` reject invalid names.
 
+Optional `name("api")` pins the job directory. When set, the manifest value must equal the folder name under `workspace/jobs/`. `kive job create other --job-template=api` and `kive build` both fail. Omit `name()` on templates that may be copied under another folder. The value is read from raw `job.conf` or `job.conf.bt` before `[[job_name]]` transpile, so `name("[[job_name]]")` is invalid.
+
 ---
 
 ## Top-level fields
@@ -71,9 +74,12 @@ Examples: `api`, `echo_server`, `prometheus`. Invalid: `API`, `_api`, `api_`, `a
 | Field | Purpose |
 |-------|---------|
 | `version` | Semver-like release id; see [Version](#version) |
+| `min_kive_version` | Oldest kive release that can build this kit; see [Minimum kive version](#minimum-kive-version) |
+| `name` | Optional pin that the job directory must match; see [Job naming](#job-naming) |
 | `description` | Optional short summary shown in the serve UI Templates list |
 | `deployment_priority` | Prefer jobs earlier in deploy ranking; higher values first, negatives last (default **0**). Feeds calculated **`deployment_order`**. |
 | `allow_rollback` | When `true`, permits building a target version lower than running `applied_version` (default **false**) — see [Version rollback](#version-rollback) |
+| `host_root` | Requires **`ssh.use_sudo(true)`** when the requirement applies; omitted means rootless is OK — [host_root](#host_root) |
 | `backward_compatibility_from` | Optional pip-style specifiers; build fails when running `applied_version` is not allowed — see [Backward compatibility](#backward-compatibility) |
 | `selectors` | Worker **labels** required for placement (all must match). When omitted, the **job name** is used — see [Placement selectors](#placement-selectors). |
 | `max_concurrent_restarts` | Rolling **restart** batch size during deploy (default **1**) |
@@ -99,6 +105,7 @@ Example:
 
 ```text
 version("2.1.0")
+min_kive_version("0.12.1")
 description("Primary database service")
 deployment_priority(100)
 selectors("worker")
@@ -143,7 +150,7 @@ Port declarations:
 | `portname(5432)` | Fix the port number; same defaults as `portname()` |
 | `portname(protocol(...), exposure(...), port(...))?` | Named args — **`protocol`**: `http` \| `https` \| `tcp` \| `udp`; **`exposure`**: `cluster` (bidirectional among workers) \| `public` (inbound from outside); optional **`port`** for a fixed number |
 
-Each port key must be prefixed with `<job>_` (for example job `database` → `database_port`, job `echo_server` → `echo_server_http`). **`protocol`** and **`exposure`** are stored on the **`job_ports`** row. When **`iptables(true)`** in **`kive.conf`**, deploy writes per-worker rules to **`/opt/kive/<bucket_id>/etc/iptables.rules`** and applies them via **`bin/apply_iptables`**.
+Each port key must be prefixed with `<job>_` (for example job `database` → `database_port`, job `echo_server` → `echo_server_http`). **`protocol`** and **`exposure`** are catalog metadata stored on the **`job_ports`** row. They do not open or close host ports. Host firewalling uses per-job **`metrics_acl`** and **`host_acl`** (nftables).
 
 ---
 
@@ -196,8 +203,6 @@ Set **`jobs_profile`** in **`kive.conf`** to pick which override file build read
 | `""` | `workspace/bucket.jobs.conf` |
 | `"prod"` | `workspace/bucket.jobs.prod.conf` |
 | `"staging"` | `workspace/bucket.jobs.staging.conf` |
-
-Legacy `job_config_selector` is still accepted when `jobs_profile` is unset.
 
 Use the same manifest bounds in every environment; tune **`memory`** / **`cpu`** per file without changing `job.conf`.
 
@@ -282,6 +287,26 @@ Once the job has workers, a missing or unknown `role` fails the deploy and lists
 ## Version
 
 **`version`** identifies the job release for KV, templates, dependency checks, and deploy upgrade tracking.
+
+### Minimum kive version
+
+Optional **`min_kive_version`** is the oldest kive release that can build this kit. It is not the job's `version`.
+
+```text
+version("2.1.0")
+min_kive_version("0.12.1")
+```
+
+`kive build`, `kive deploy`, and `kive edit` import compare it with the running binary. A binary older than the declared release fails immediately:
+
+```text
+kit requires kive >= v0.12.1 (this binary is v0.9.5)
+hint: upgrade the kive binary, or use an older kit version from the catalog
+```
+
+Upgrade the kive binary, or use an older kit zip. The check is skipped when `kive version` reports `dev` (a local build) or an unparsable label. A malformed `min_kive_version` is still an error.
+
+A release from before this field existed reports `unknown setting "min_kive_version"`. That message means the same thing: the binary is too old for the kit. Later releases add a hint on other unknown manifest settings that are not close to a known name: `this kit may target a newer kive`.
 
 ### Build target vs running version
 
@@ -380,6 +405,26 @@ kive cat certs --jobs api
 
 ---
 
+## `host_root`
+
+Declare when a job needs a **rootful** bucket (`ssh.use_sudo(true)`). This is not `runAsUser: 0` inside a container. Omitted means the job builds on the default rootless bucket.
+
+```text
+host_root(true);
+```
+
+Conditional requirement (for example a VIP enabled only when a job setting is set):
+
+```text
+host_root {
+  when { nonempty("vip"); };
+};
+```
+
+`kive build` fails when the requirement applies and **`ssh.use_sudo`** is false. Clear the setting, remove the job, or set **`ssh.use_sudo(true)`** in `kive.conf`.
+
+---
+
 ## Hooks block
 
 Hooks live in **`job.conf`** as **`hook <name> { ... }`** blocks and as scripts under **`_hooks/`**.
@@ -387,12 +432,13 @@ Hooks live in **`job.conf`** as **`hook <name> { ... }`** blocks and as scripts 
 | Rule | Detail |
 |------|--------|
 | Name | Must start with **`hook_`** |
-| Script | `_hooks/<name>/hook.wasm` (flat `_hooks/<name>.wasm` is not a hook) |
+| Script | `_hooks/<name>/hook.wasm`, else the shared `_hooks/hook.wasm` (flat `_hooks/<name>.wasm` is not a hook) |
 | `executed_on` | One or more allowed events (see [cli/hooks.md](/reference/cli/hooks#command-events-executed-on)) |
 | `description` | Optional human-readable summary |
 | `roles` | Optional allowlist. The hook is left out of the catalog and does not run unless the job's `role` is one of these names. The role is `vars.conf`, then the active `bucket.jobs` file, which wins. Omit `roles` to run for every role |
 | `schedule` | Optional recurrence allow windows (same DSL as [bucket promotion](/reference/cli/server/#bucket-layer-promotion)); requires **`cli`** in `executed_on`. The server fires the hook **once per window opening** via a forked hooks run |
 | `demands` | Optional upstream job dependency (`demands { job(...); ... }`); **`demands.hook`** is optional — [deployment-sequence.md](/reference/deployment-sequence) |
+| `upgrade_after` | Optional job-level block. On an existing install, roll this job immediately after the named job when that job still needs a rollout. A blank `job_setting` is no constraint. Not part of `deployment_seq` — [deployment-sequence.md](/reference/deployment-sequence) |
 
 Allowed **`executed_on`** values:
 
@@ -428,7 +474,7 @@ hook hook_rotate_password {
 };
 ```
 
-`roles("master", "leader")` allows either role. With no matching `role` on the job, the hook is absent from `kive cat hooks` and from deploy, health check, scheduled, and `kive hooks` runs. Its `demands` do not order deploys. Build still checks the hook's events, schedule, and `_hooks/<name>/hook.wasm`, so changing the job role later does not make the manifest invalid.
+`roles("master", "leader")` allows either role. With no matching `role` on the job, the hook is absent from `kive cat hooks` and from deploy, health check, scheduled, and `kive hooks` runs. Its `demands` do not order deploys. Build still checks the hook's events, schedule, and module, so changing the job role later does not make the manifest invalid.
 
 Job-only dependency (the upstream job needs no marker hook or script):
 
@@ -532,7 +578,7 @@ Negative **`max_concurrent_starts`** and **`max_concurrent_stops`** values are t
 
 ## `files`
 
-After rsync, deploy applies each rule on the worker. A relative path is under the job directory. A path that starts with `/` is used as written on the worker and cannot contain `..`. `recurse(true)` creates the directory and is `chown -R`. `mode` is octal and applies to that path only. `optional(true)` skips a path that is not already there. `selinux("container_file_t")` runs `chcon -t container_file_t -l s0` when `/sys/fs/selinux` is present (`chcon -R` when the rule recurses). A missing `chcon` or a refused label does not fail the deploy. `secret("key")` writes `secrets/job/<job>` `key` to that path before the files are synced, and adds a trailing newline when the secret has none. `memory(true)` keeps that secret out of the rsync tree. The path must be `run/<name>`. After rsync, deploy mounts a tmpfs at `run/` and writes the file there. The allocation file manifest records the sha256 of those bytes, so a password change still changes the content hash. The deploy log line is `stage memory secrets` and does not include the secret. `from_job_setting("master_job")` reads the same key from the job named by that setting when the setting is not blank. `when { setting("snapshot_repo_type", "s3"); }` writes the file only when the setting matches, and removes it otherwise. `read(uid)` and `exec(uid)` check the path with `setpriv` after the mode is applied. A missing `setpriv` skips the check. The check fails the deploy when that uid cannot read or execute the path. A later deploy can rewrite a secret file whose mode is `0400`: the staged copy is chmodded before it is replaced, then the declared mode is restored.
+After rsync, deploy applies each rule on the worker. A relative path is under the job directory. A path that starts with `/` is used as written on the worker and cannot contain `..`. `recurse(true)` creates the directory and is `chown -R`. `mode` is octal and applies to that path only. `optional(true)` skips a path that is not already there. `selinux("container_file_t")` runs `chcon -t container_file_t -l s0` when `/sys/fs/selinux` is present (`chcon -R` when the rule recurses). A missing `chcon` or a refused label does not fail the deploy. `secret("key")` writes `secrets/job/<job>` `key` to that path before the files are synced, and adds a trailing newline when the secret has none. `memory(true)` keeps that secret out of the rsync tree. The path must be `run/<name>`. A `secret` rule whose path is `run/<name>` is a memory secret without `memory(true)`, because `run/` is never synced. `memory(false)` on that path, a `run/` rule without `secret`, and a nested `run/a/b` path fail `kive build`. The job must have a `kube` block and must not ship its own `*.kube` or `*.kube.tpl`, because deploy writes `LoadCredentialEncrypted=` into the generated unit. After rsync, deploy encrypts the secret with `systemd-creds encrypt --with-key=host` into `/opt/kive/<bucket>/jobs/<job>/credstore/<name>`. When `ssh.use_sudo` is false the same step uses `systemd-creds encrypt --user`, because the user service manager cannot decrypt a host-key credential. A rootless file rule whose uid or gid is 0 or 1000 does not run `chown`; any other id fails the deploy. The log line is `stage memory secrets` and does not include the secret. An existing blob is left in place when it decrypts to the same bytes. The Quadlet unit loads the blob and copies it to `/run/kive-<bucket>-<job>/<name>` with this rule's uid, gid, and mode before the container starts. A reboot keeps the blob, and the next start decrypts it again. Workers need systemd 250 or newer. The allocation file manifest records the sha256 of the plaintext, so a password change still changes the content hash. For a memory secret, `read(uid)` runs in the unit before the container starts, and a failed check fails the unit. When `ssh.use_sudo` is false, uid 0 or 1000 is a plain `test` in that unit, and any other uid fails the deploy before the unit is written. `from_job_setting("master_job")` reads the same key from the job named by that setting when the setting is not blank. `when { setting("snapshot_repo_type", "s3"); }` writes the file only when the setting matches, and removes it otherwise. `read(uid)` and `exec(uid)` on a file that is not `memory(true)` check the path with `setpriv` after the mode is applied. A missing `setpriv` skips the check. The check fails the deploy when that uid cannot read or execute the path. When `ssh.use_sudo` is false, uid 0 or 1000 is a plain `test`, because `setpriv --clear-groups` needs root, and any other uid fails the deploy. A later deploy can rewrite a secret file whose mode is `0400`: the staged copy is chmodded before it is replaced, then the declared mode is restored.
 
 File rules are skipped when that job is absent from the staged tree. That covers a removed job that is no longer staged for the worker, and a stop whose rsync just deleted the tree, so `chown` does not run on paths that are already gone.
 
@@ -543,7 +589,6 @@ files {
   admin_password {
     path("run/admin_password");
     secret("admin_password");
-    memory(true);
     mode("0400");
     uid(99);
     gid(99);
@@ -638,7 +683,7 @@ constraints {
 
 ## `metrics_acl` and `host_acl`
 
-`metrics_acl` renders `metrics-acl.env` during deploy. A job that already has that file keeps it. The rendered table is `kive_metrics_<job>`. The allow-list is `127.0.0.1`, this worker, `kive/worker` `worker_workers`, `vars/bucket` `metrics_acl_extra_ips`, and any `extra("setting")` job setting. `port` names must be keys in `resources.ports`. A `port { name("…"); when { … }; }` is included only when that job setting matches. `setting("key", "value", …)` on the block fails the deploy when the job setting is outside that list. When every port's `when` misses, no file is written.
+`metrics_acl` renders `metrics-acl.env` during deploy. A job that already has that file keeps it. The rendered table is `kive_metrics_<job>`. The allow-list is `127.0.0.1`, this worker, `kive/worker` `worker_workers`, `kive/bucket` `probe_source_ips` (computed on each `kive build` on the host running kive), `vars/bucket` `metrics_acl_extra_ips` (operator-chosen extras only), and any `extra("setting")` job setting. When only `*-acl.env` files change, deploy rsyncs them and runs `make metrics-acl` without restarting the job. `port` names must be keys in `resources.ports`. A `port { name("…"); when { … }; }` is included only when that job setting matches. `setting("key", "value", …)` on the block fails the deploy when the job setting is outside that list. When every port's `when` misses, no file is written.
 
 ```text
 metrics_acl {
@@ -664,7 +709,7 @@ host_acl http {
 | `self` | This worker |
 | `bucket` | `kive/worker` `worker_workers` |
 | `job` | `kive/job/<job>` `workers` |
-| `metrics_extra` | `vars/bucket` `metrics_acl_extra_ips` |
+| `metrics_extra` | `vars/bucket` `metrics_acl_extra_ips` and `kive/bucket` `probe_source_ips` |
 | `setting:<key>` | That job setting, comma-separated |
 | `cluster:<key>` | Workers of each job named by that setting. A blank setting uses this job. |
 | `label:<role>:<setting>` | When this job's `role` is `<role>`, `kive/worker` `<peer>_workers`, where `<peer>` is the setting. A blank peer fails the deploy. |
@@ -696,9 +741,27 @@ backup {
 | `status_when` | Idle status and a skip script unless every listed setting matches. |
 | `setting("key", "value", …)` | Fail the deploy when the job setting is outside that list. |
 
+## `host_profile`
+
+A `host_profile` block lists what the job requires of the worker. It does not change the host. **`kive worker setup`** and **`kive deploy`** write the profile from `kive.conf`; deploy then checks per-job requirements against that stamp. An empty block still requires `/opt/kive/host-profile` to match this kive version. `kube` `nofile`, `nproc`, `memlock`, and `thp` require that stamp even when this block is omitted.
+
+```text
+host_profile {
+  overcommit(0, 1);
+  sysctl("vm.swappiness", "<=", 1);
+  prefer_sysctl("vm.overcommit_memory", "=", 2);
+};
+```
+
+| Call | Deploy |
+|------|--------|
+| `overcommit` | `vm.overcommit_memory` must be one of the listed modes (`0`, `1`, `2`). A warning when `kive.conf` sets `overcommit_memory("unmanaged")`. |
+| `sysctl` | Live sysctl must satisfy `>=`, `<=`, or `=`. A miss refuses the deploy. |
+| `prefer_sysctl` | Same comparison. A miss is logged and the deploy continues. |
+
 ## `kube`
 
-A `kube` block stages `job.kube.tpl`, rendered to `job.kube` for the Quadlet unit. The unit points `Yaml` at `{{ .JobPath }}/kube.yml`. A job that already has a `*.kube` or `*.kube.tpl` keeps that file. `shm` mounts a tmpfs at `path` before the containers start. The size in MiB is `kive/job/<job>` `memory` divided by `div`, plus `add_mb`.
+A `kube` block stages `job.kube.tpl`, rendered to `job.kube` for the Quadlet unit. The unit points `Yaml` at `{{ .JobPath }}/kube.yml`, or at `kube.yaml` when the job ships only a `kube.yaml` source. The `--runtime=quadlet` scaffold writes `kube.yml.tpl`. `--runtime=podman` writes the same pod spec and no `kube` block. A job that already has a `*.kube` or `*.kube.tpl` keeps that file. `shm` mounts a tmpfs at `path` before the containers start. The size in MiB is `kive/job/<job>` `memory` divided by `div`, plus `add_mb`.
 
 ```text
 kube {

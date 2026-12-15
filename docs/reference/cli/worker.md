@@ -8,7 +8,7 @@ Documentation source is not covered by the public-domain dedication.
 -->
 
 
-**worker** manages SSH operations against hosts listed in **`workspace/workers.conf`**: pin host keys, probe capacity, print clock/boot/uptime, and collect sysstat snapshots.
+**worker** manages SSH operations against hosts listed in **`workspace/workers.conf`**: pin host keys, install deploy prerequisites, probe capacity, print clock/boot/uptime, and collect sysstat snapshots.
 
 To provision packages, SSH user, and trust on a new host, see [Prepare a worker](/guides/prepare-worker).
 
@@ -16,6 +16,7 @@ To provision packages, SSH user, and trust on a new host, see [Prepare a worker]
 
 ```bash
 kive worker trust [flags]
+kive worker setup [flags]
 kive worker facts [flags]
 kive worker uptime [flags]
 kive worker sysstat [flags]
@@ -35,6 +36,8 @@ Examples:
 ```bash
 kive worker trust
 kive worker trust -w 10.0.0.1 --force
+kive worker setup
+kive worker setup -w 10.0.0.1,10.0.0.2 -c 2
 kive worker facts
 kive worker facts --generate-workers > workspace/workers.conf
 kive worker facts --generate-workers -w 10.0.0.1,10.0.0.2 -c 2
@@ -52,10 +55,10 @@ Captures each worker's SSH host key with **`ssh-keyscan`** and stores hashed ent
 
 For each host, trust prints **`trusted <ip>`** followed by OpenSSH **SHA256** fingerprints so you can validate the key out-of-band before relying on it.
 
-Run from a trusted network when adding workers to **`workers.conf`**. Re-run with **`--force`** after a legitimate worker reinstall or host key rotation.
+Run from a trusted network when you want to pin keys before deploy, or when validating fingerprints out-of-band. **`kive deploy`** and **`kive worker setup`** automatically pin workers that are not yet in **`known_hosts`**; hosts that are already pinned are not scanned again. Re-run with **`--force`** after a legitimate worker reinstall or host key rotation.
 
 ```bash
-# after editing workspace/workers.conf
+# optional explicit trust before build/deploy
 kive worker trust
 kive build
 kive deploy
@@ -65,6 +68,29 @@ If a host key is missing, other commands fail with:
 
 ```text
 worker 10.0.0.1: host key not trusted. Run: kive worker trust -w 10.0.0.1
+```
+
+### `kive worker setup`
+
+Installs missing deploy tools on each selected worker (`python3`, `make`, `rsync`, `bash`, `timeout`, `podman`; `sudo` when `ssh.use_sudo` is true), enables **`podman.service`** and **`podman.socket`** when needed, creates **`/opt/kive`** owned by **`ssh.user`**, and applies the host profile. Setup always runs as root (`sudo -n` when the SSH user is not root). Workers that already have every tool print **`ready`** and do not call a package manager. Otherwise the command prints **`installed:`** with the missing tool names and runs **`apt-get`** / **`dnf`** / **`yum`** for the mapped packages only. RHEL-family hosts also require the Quadlet generator at `/usr/lib/systemd/system-generators/podman-system-generator`.
+
+Use the command to pre-warm workers or to apply a changed `host_profile` in `kive.conf` without deploying. **`kive deploy`** runs the same setup on catalog workers before the generation bump. Setup pins **`ssh-keyscan`** keys only for workers not yet in **`known_hosts`** (prints **`trusted <ip>`** for each new pin).
+
+```text
+host_profile {
+  overcommit_memory(2);
+  overcommit_ratio(80);
+};
+```
+
+Omit the block for those defaults. `overcommit_memory("unmanaged")` writes the rest of the profile and leaves `vm.overcommit_memory` as the operator set it, so several buckets can share one worker. A job `host_profile` block lists what that job requires; it does not write sysctls. On a shared worker an overcommit mismatch is a warning. Other misses still stop the deploy.
+
+The SSH user needs passwordless **`sudo -n`** for setup unless it is already root. When **`ssh.use_sudo(true)`**, deploy also needs **`sudo`** on the worker for rsync. The command is idempotent and safe to run in production. First pin on a new host still accepts whatever key is live at scan time — same caveat as manual trust from a trusted network.
+
+```bash
+kive worker setup
+kive worker setup -w 10.0.0.1 -c 2
+kive worker setup -l prod
 ```
 
 ### `kive worker facts`
@@ -123,7 +149,7 @@ When tools are present, sections appear as they finish (about 1s each):
 ## Prerequisites
 
 - Initialized bucket with worker **`host`** entries in **`workspace/workers.conf`**.
-- **`kive worker trust`** run for each worker (pins host keys in **`data/.ssh/known_hosts`**).
+- Host keys pinned in **`data/.ssh/known_hosts`** (manually with **`kive worker trust`**, or automatically on first setup/deploy for unpinned workers).
 - SSH key at `secrets/<ssh_key>` (from `kive.conf`, mode **`0600`**) authorized on workers.
 - Host tools: `bash`, `ssh`, `ssh-keyscan` (checked before SSH).
 - Target workers: Linux with `/proc/meminfo` (facts), `bash`, and `timeout` (`sudo` when `ssh.use_sudo` is true). Disk volume data additionally requires `lsblk` and `df` on the worker.

@@ -281,7 +281,7 @@ Built-in probes dial `worker_ip:assigned_port` from the CLI host (or run **`ssh`
 
 For each **deployed active** allocation in the current batch, kive:
 
-1. Stages files under `tmp/workers/<ip>/jobs/<job>/` (health-fast: `_hooks/<name>/hook.wasm`, source in that directory, and certs from KV).
+1. Stages files under `tmp/workers/<ip>/jobs/<job>/` (health-fast: `_hooks/<name>/hook.wasm` with source in that directory, or only the shared `_hooks/hook.wasm`, plus certs from KV).
 2. Runs the script on the CLI host with per-allocation env (`ALLOCATION_*`, `JOB`, `EVENT`, `COMMAND`, versions, …) plus batch env (`BATCH_*`, `DEPLOY_PHASE=health_check`, `ROLLOUT_ORDER`, …).
 
 Failed allocations are collected across batches; the job fails if any allocation failed. Multiple failed jobs produce a **batch error** listing each job.

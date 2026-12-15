@@ -60,7 +60,7 @@ ts=2026-06-02T22:07:02.456Z level=INFO event=command_end run=<uuid> kive=deploy 
 ts=2026-06-02T22:07:03.000Z level=INFO event=run_end run=<uuid> kive=deploy worker=- exit=0 duration_ms=45000
 ```
 
-Subprocess stdout/stderr are **structured stream lines** with `stream=stdout` or `stream=stderr` and `msg=...`. Legacy log files may still contain payload-only `| msg` / `! msg` lines; parsers accept both.
+Subprocess stdout/stderr are structured `stream=stdout` / `stream=stderr` lines, or payload-only `| msg` / `! msg` lines. Parsers accept both.
 
 ### Events
 

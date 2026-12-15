@@ -31,7 +31,7 @@ Included in `make build`.
 | Command | Summary | Details |
 |---------|---------|---------|
 | `kive edit` | Local loopback UI to configure hosts, jobs, and conf (no auth) | [edit.md](/reference/cli/edit) |
-| `kive push` | Replace server bucket source from a disposable local build (`push.conf` `server` + `bucket_id`); always local-builds then uploads; always runs a server build (optional `--server-deploy`, `--label`) | [push.md](/reference/cli/push) |
+| `kive push` | Replace server bucket source from a disposable local build (`push.conf` `server` + `bucket_id`); always local-builds then uploads; always runs a server build (optional `--server-deploy`, `--label`, `--ca-cert`, `--skip-tls-verify`) | [push.md](/reference/cli/push) |
 | `kive push revisions` | Show current vs last-successful retained source revisions | [push.md](/reference/cli/push) |
 | `kive push rollback` | Roll server source back to a retained revision and rebuild | [push.md](/reference/cli/push) |
 | `kive server` | Multi-bucket HTTP API + ops UI (token required; default `127.0.0.1:9090`; optional TLS) | [server.md](/reference/cli/server) |
@@ -69,6 +69,7 @@ Manual lifecycle on workers (requires prior deploy; validates `worker.json` / `g
 | `kive job sign generate-ca-cert` | Generate the configured vendor signing CA under `secrets/` | [job.md](/reference/cli/job#vendor-job-signing) |
 | `kive job sign <job>` | Sign the job’s source paths and bytes | [job.md](/reference/cli/job#vendor-job-signing) |
 | `kive secrets rotate <job>` | Set each `rotate` flag to `requested` for the next deploy | [below](#kive-secrets-rotate) |
+| `kive certs rotate-ca` | Prepare, activate, abort, or clean up bucket TLS CA rotation | [below](#kive-certs-rotate-ca) |
 
 Common flags: `--allocations ip,...`, `--health_check` (start/stop/restart/run), `--forget` (stop only).
 
@@ -87,6 +88,7 @@ The same hooks run automatically on events: `post_build`, `pre_deploy`, `post_de
 | Command | Summary | Details |
 |---------|---------|---------|
 | `kive worker trust` | Pin SSH host keys for workers | [worker.md](/reference/cli/worker) |
+| `kive worker setup` | Install missing deploy prerequisites and apply the host profile as root | [worker.md](/reference/cli/worker) |
 | `kive worker facts` | Probe workers; print memory/cpu/disk usage or regenerate `workers.conf` (memory/cpu only) | [worker.md](/reference/cli/worker) |
 | `kive worker uptime` | Print current time, boot time, and uptime per worker | [worker.md](/reference/cli/worker) |
 | `kive worker sysstat` | Short sar/mpstat/iostat/pidstat snapshot per worker | [worker.md](/reference/cli/worker) |
@@ -107,7 +109,7 @@ kive init
 Creates (first run) or upgrades (later runs):
 
 - `data/kive.db` with the current schema
-- `workspace/workers.conf` (empty `[]`), `workspace/jobs/`, `workspace/bucket.conf`, `workspace/bucket.jobs.conf` (empty)
+- `workspace/workers.conf` (empty `[]`), `workspace/jobs/`, `workspace/bucket.conf`, `workspace/bucket.jobs.conf` (empty), `workspace/apps.conf` (empty)
 - `kive.conf` defaults — see [configuration.md](/reference/configuration#kive-conf-bucket-root)
 - Bucket CA in `secrets/ca.crt` / `ca.key`
 - KV encryption key `secrets/kv.key`
@@ -153,7 +155,7 @@ kive deploy [--jobs j1,j2] [--dry-run] [--force]
 After rsync, deploy applies **`restart_policy`** (**`always`** → **`make restart`**, **`reload`** → **`make reload`**, **`never`** → rsync + promote only). See [deploy.md](/reference/cli/deploy#applying-changes-on-workers).
 
 **Host prerequisites:** `bash`, `ssh`, `rsync`, `python3`, optional JS engine/`ruby`.  
-**Worker prerequisites:** `python3`, `make`, `rsync`, `bash`, `timeout`, optional `sudo`.
+**Worker prerequisites:** `python3`, `make`, `rsync`, `bash`, `timeout`, `podman`, and `sudo` when `ssh.use_sudo` is true. Deploy runs worker setup over SSH before the generation bump (pin unpinned host keys, install missing tools, enable `podman.service` / `podman.socket`, create `/opt/kive` owned by `ssh.user`, apply the host profile as root). **`kive worker setup`** does the same work without a deploy. Already-pinned workers are not re-scanned. RHEL-family workers need the Quadlet generator and cgroup v2. A dry-run does not SSH to workers for this step.
 
 Always runs **`kive build` first** (including `--dry-run`). See [deploy.md](/reference/cli/deploy).
 
@@ -174,7 +176,8 @@ retains an immutable source revision, and runs a server-side build. Add
 `--server-deploy` to also deploy in the same run. Optional `--label` attaches a
 unique overall version alias that follows the revision through deploy and promotion.
 `kive push revisions` / `kive push rollback` inspect or restore retained
-revisions. See [push.md](/reference/cli/push) and
+revisions. For HTTPS servers with a private CA or self-signed certificate, use
+`--ca-cert` or `--skip-tls-verify`. See [push.md](/reference/cli/push) and
 [CLI and server workflows](/guides/cli-and-server-workflows).
 
 ---
@@ -192,7 +195,7 @@ kive job create <job> --job-template=<template>
 
 **`--forget`** (stop only): after stop, clear promoted deploy state so the next deploy starts without pre-batch health; post-health still runs. See [job.md](/reference/cli/job#unhealthy-recover-forget).
 
-**`--runtime`** (`create` only) generates operator-owned lifecycle files behind Kive's normal Make targets. `compose` writes a Compose Makefile, `docker-compose.yml.tpl`, and `.dockerignore`; `systemd` writes a Makefile, an editable `job.service`, and a separate `job.service.d/harden.conf` drop-in; `quadlet` writes `Makefile.bt`, `job.kube.tpl`, and `kube.yaml.tpl`. Deploy stages `quadlet.mk`, which installs `/etc/containers/systemd/<bucket_id>-<job>.kube`. It does not add a manifest runtime. `--runtime` and `--job-template` are mutually exclusive. See [job.md](/reference/cli/job#runtime-scaffolds).
+**`--runtime`** (`create` only) generates operator-owned lifecycle files behind Kive's normal Make targets. `compose` writes a Compose Makefile, `docker-compose.yml.tpl`, and `.dockerignore`; `systemd` writes a Makefile, an editable `job.service`, and a separate `job.service.d/harden.conf` drop-in; `quadlet` writes `Makefile.bt`, `kube.yml.tpl`, and a `kube` block in `job.conf` that generates the unit. Deploy stages `quadlet.mk`, which installs `/etc/containers/systemd/<bucket_id>-<job>.kube`. `podman` writes a Makefile that runs `podman kube play` and `podman kube down` on the same `kube.yml.tpl`, with no unit and no `kube` block. It does not add a manifest runtime. `--runtime` and `--job-template` are mutually exclusive. See [job.md](/reference/cli/job#runtime-scaffolds).
 
 ---
 
@@ -206,6 +209,24 @@ Sets each `rotate("…")` flag in the job's `secrets` block to `requested`. A fl
 
 ---
 
+## `kive certs rotate-ca`
+
+```bash
+kive certs rotate-ca status
+kive certs rotate-ca prepare
+kive certs rotate-ca activate
+kive certs rotate-ca abort
+kive certs rotate-ca cleanup [--retire]
+```
+
+Rotates the bucket TLS signing CA (`secrets/ca.crt` / `ca.key`) in place. The command edits `secrets/` only. It does not run **`kive build`** or **`kive deploy`**, and it does not need a current build (`data/kive`). There is no server route. **`kive push` does not upload CA keys**, so this does not rotate a bucket hosted on **`kive server`** — run it on that bucket's own `secrets/`. It does not rotate a vendor job-signing CA.
+
+**`prepare`** mints `secrets/ca.next.crt` and `secrets/ca.next.key` (`0600`) and appends the public PEM to `secrets/ca-trust.crt`. The signing pair stays put. **`activate`** then replaces `secrets/ca.crt` and `ca.key` and deletes the pending files. The previous public CA stays in the trust bundle until **`cleanup`**. **`cleanup`** drops expired non-signer CAs. **`--retire`** also drops still-valid old CAs, but only when every generated leaf in KV is signed by the current signer (external leaves are ignored).
+
+Between phases, run **`kive build`** and **`kive deploy`** so every allocation trusts the new CA before leaves switch. If the signing CA is already expired, build fails; run **`prepare`** and **`activate`** back to back, then build and deploy. Full sequence, hot reload, and the trust gap: [certs.md](/reference/certs#rotating-the-ca-zero-downtime).
+
+---
+
 ## `kive hooks`
 
 ```bash
@@ -214,7 +235,7 @@ kive hooks <hook_name> [job] [--verbose|--quiet] [-- <args...>]
 
 Omit **job** to run on every catalog job that defines the command for **`cli`**. Batch width follows each job’s **`max_concurrent_restarts`**. Use **`--quiet`** to suppress per-worker progress lines; arguments after `--` are passed to the script (**`cli` event only**).
 
-Command must include **`cli`** in manifest `executed_on`. Module: `workspace/jobs/<job>/_hooks/<name>/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook.
+Command must include **`cli`** in manifest `executed_on`. Module: `workspace/jobs/<job>/_hooks/<name>/hook.wasm`, else the shared `workspace/jobs/<job>/_hooks/hook.wasm`. A flat `_hooks/<name>.wasm` is not a hook.
 
 The module runs in-process. No hook interpreter is required. Deploy still needs `python3` and `bash` on PATH for `runner.py` and worker scripts.
 
@@ -255,6 +276,7 @@ See [run-command.md](/reference/cli/run-command).
 
 ```bash
 kive worker trust [-w ip,...] [-l label,...] [-c N] [--force]
+kive worker setup [-w ip,...] [-l label,...] [-c N]
 kive worker facts [-w ip,...] [-l label,...] [-c N] [--generate-workers] [--ignore-failure]
 kive worker uptime [-w ip,...] [-l label,...] [-c N] [--ignore-failure]
 kive worker sysstat [-w ip,...] [-l label,...] [-c N] [--ignore-failure]
@@ -263,7 +285,7 @@ kive worker sysstat [-w ip,...] [-l label,...] [-c N] [--ignore-failure]
 **Host prerequisites:** `bash`, `ssh`, `ssh-keyscan`.  
 **Worker prerequisites:** Linux, `bash`, `timeout`, optional `sudo` (`facts` also needs `/proc/meminfo`; disk usage additionally needs `lsblk` and `df`).
 
-Run **`worker trust`** after editing **`workers.conf`** to pin host keys in **`data/.ssh/known_hosts`**. Use **`worker facts`** to print discovered **`memory`** / **`cpu`** and attached block disk usage. With **`--generate-workers`**, redirect stdout to update **`memory`** / **`cpu`** in **`workspace/workers.conf`** (disk data is not included), then run **`kive build`**.
+Run **`worker trust`** to pin host keys explicitly in **`data/.ssh/known_hosts`**, or rely on **`deploy`** / **`worker setup`** to pin only workers that are not yet pinned. Use **`worker facts`** to print discovered **`memory`** / **`cpu`** and attached block disk usage. With **`--generate-workers`**, redirect stdout to update **`memory`** / **`cpu`** in **`workspace/workers.conf`** (disk data is not included), then run **`kive build`**.
 
 See [worker.md](/reference/cli/worker).
 
@@ -296,9 +318,6 @@ Non-secret settings load from **`<root>/kive.server.conf`** (block dialect). Pre
 | `--addr` / `addr` | Listen address (default `127.0.0.1:9090`; non-loopback requires TLS) |
 | `--token` / `KIVE_SERVE_TOKEN` | Required bearer token (**not** in conf) |
 | `--tls-cert` / `--tls-key` / `tls_cert` / `tls_key` | HTTPS PEM paths (required together; required off-loopback) |
-| `--zk` / `KIVE_ZK` | Optional ZooKeeper ensemble `host:port` (repeatable; or comma-separated env). **Not** in conf. |
-| `--zk-user` / `--zk-password` / `KIVE_ZK_USER` / `KIVE_ZK_PASSWORD` | ZooKeeper digest credentials (required with `--zk`; **not** in conf) |
-| `--zk-tls-ca` / `--zk-tls-cert` / `--zk-tls-key` / `--zk-tls-server-name` | Optional ZooKeeper client TLS PEMs (CA required when TLS is on; cert+key together for mTLS; typical port 2281) |
 | `--max-concurrent-ops` / `max_concurrent_ops` | Max concurrent async bucket ops server-wide (default **2**; `0` = unlimited) |
 
 See [server.md](/reference/cli/server). MCP clients (Cursor, Claude, Copilot): [server.md](/reference/cli/server#mcp).

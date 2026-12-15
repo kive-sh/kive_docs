@@ -67,7 +67,7 @@ resources {
 };
 ```
 
-Without a `bucket.jobs.conf` override, the current reservation is the manifest **max** (1024 MB). Optional: `selectors("kive_prometheus")` and label a dedicated worker instead of sharing the `worker` pool.
+Without a `bucket.jobs.conf` override, the current reservation is the manifest **min** (512 MB). Optional: `selectors("kive_prometheus")` and label a dedicated worker instead of sharing the `worker` pool.
 
 ### Step 3 — `prometheus.yml.tpl`
 
@@ -160,16 +160,16 @@ Kive reservations are placement validation only; Compose must apply them. The ex
 
 | Area | What | Source / formula |
 |------|------|------------------|
-| **Memory budget** | Cgroup + Go heap from kive reservation `$M` | Manifest max, or `job kive_prometheus { memory("…"); }` in `bucket.jobs.conf` → KV `memory` (MB) |
+| **Memory budget** | Cgroup + Go heap from kive reservation `$M` | Manifest min, or `job kive_prometheus { memory("…"); }` in `bucket.jobs.conf` → KV `memory` (MB) |
 | **mem_limit** | Hard cgroup ceil | `$M` |
 | **mem_reservation** | Soft reserve | `min_memory_mb` (512) |
 | **GOMEMLIMIT** | Go GC before cgroup kill | `max(192, ⌊0.80×$M⌋)` — must stay below `mem_limit` |
 | **retention.size** | TSDB disk + mmap RSS cap | `max(256, ⌊$M/2⌋)` MB |
-| **query.max-samples** | PromQL RAM cap | `5000×$M` (~5.1M at 1024 MB) |
+| **query.max-samples** | PromQL RAM cap | `5000×$M` (~2.6M at 512 MB) |
 | **query.max-concurrency** / **timeout** | Bound concurrent evaluations | `4` / `30s` |
 | **Scrape caps** | Bound a runaway target | `sample_limit: 5000`, `body_size_limit: 10MB` on the example self-scrape and `node_exporter` pack |
 
-At the default `$M=1024`: `mem_limit` 1024m, `GOMEMLIMIT` 819MiB, `retention.size` 512MB. If the container is OOM-killed, confirm `$M` covers the head block plus queries, and that `GOMEMLIMIT` is below `mem_limit`.
+At the default `$M=512`: `mem_limit` 512m, `GOMEMLIMIT` 409MiB, `retention.size` 256MB. If the container is OOM-killed, confirm `$M` covers the head block plus queries, and that `GOMEMLIMIT` is below `mem_limit`.
 
 To give Prometheus more RAM, raise `resources.memory.max` in `job.conf` (it must stay ≥ the reservation), then set the reservation and redeploy:
 
@@ -480,6 +480,10 @@ Each rule must define **`expr`** and exactly one of **`alert`** or **`record`**.
 If `annotations.runbook` is set, `_prometheus/runbooks/<name>.md` must exist. The slug is left on deployed alert rules; the **kive server** Alerts UI links it to the in-app runbook page.
 
 The Alerts **History** tab (`#/buckets/<id>/alerts/history`) lists `pending` / `firing` / `resolved` transitions from ClickHouse `kive.alert_history`. A server sampler records those rows every 15s when Prometheus and ClickHouse are configured; live Alerts stay a Prometheus scrape. The **Analytics** tab (`#/buckets/<id>/alerts/analytics`) summarizes that history over 24 hours, 7 days, and 30 days (`GET /api/buckets/{id}/observe/alerts/analytics`): transition volume, median time to resolve, and up to 100 noisiest alerts. The chart keeps one bar per hour for 24 hours, one bar every 8 hours for 7 days, and one bar per day for 30 days, including empty buckets. The table filters by alert name and pages the list.
+
+Subscribe to **`alert.firing`** and **`alert.resolved`** in bucket `webhook.conf` (or the server-wide webhook file) to POST alert transitions to Slack, PagerDuty, or another HTTP receiver. The sampler emits these only after a successful ClickHouse history insert, so **both** Prometheus and ClickHouse must be configured for the bucket. Pending alerts that clear without ever firing do not emit `alert.resolved`. See [Run webhooks](/guides/failure-webhooks/#alert-events).
+
+**Error-log alerts:** `kive_node_agent` exposes `kive_log_errors_total{source_bucket, source_job}` (error-severity lines shipped to ClickHouse). The observable kit's `error log spike` rule and per-job rules on that metric are ordinary Prometheus alerts — they appear in the Alerts UI, History, Analytics, and alert webhooks like any other rule.
 
 Match scrape labels (`kive_job` or `job`) in PromQL.
 

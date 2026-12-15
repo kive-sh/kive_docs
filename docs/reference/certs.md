@@ -66,8 +66,12 @@ Defaults:
 - **Subject CN** = bucket ID
 - **TTL** = 10 years (`10 × 365` days)
 - **Key size** = 4096-bit RSA (1024 in test mode)
+- **Basic constraints** = CA, path length 0 (signs end-entity certificates only)
+- **Key usage** = certificate signing and CRL signing
 
-If only one of `ca.crt` / `ca.key` exists, init fails — both must be present or both absent.
+If only one of `ca.crt` / `ca.key` exists, init fails — both must be present or both absent. Re-running **`kive init`** leaves an existing pair unchanged, including CAs minted before this profile.
+
+Generated leaf certificates (not external PEMs) set extended key usage to TLS server auth and TLS client auth. Key usage stays key encipherment and digital signature. Leaves already in KV keep their current bytes until renewal regenerates them.
 
 On init or upgrade, if `secrets/ca-trust.crt` is missing, kive copies `secrets/ca.crt` into it.
 
@@ -111,50 +115,61 @@ expired when:   now > NotAfter
 
 When **`certs_renewal_buffer`** is **`0`**, there is no **`expiring`** phase — the CA stays **`ok`** until **`NotAfter`**, then **`kive build`** fails with the expired error. **`kive cat certs`** shows the same transition.
 
-Unlike **leaf** certificates, the bucket CA is **never auto-regenerated** at build time. A warning means **plan manual rotation** — replace **`secrets/ca.crt`** and **`ca.key`**, then **`kive build`** and **`kive deploy`**.
+Unlike **leaf** certificates, the bucket CA is **never auto-regenerated** at build time. A warning means **plan rotation** with **`kive certs rotate-ca`** before **`NotAfter`**.
 
 Inspect first:
 
 ```bash
-kive cat certs    # scope=ca row shows not_after, days_left, status
+kive cat certs                 # scope=ca row shows not_after, days_left, status
+kive certs rotate-ca status    # signer, trust bundle, and any pending CA
 ```
 
-### Rotating the CA (zero-downtime, two-phase)
+### Rotating the CA (zero-downtime)
 
-Replacing **`secrets/ca.crt`** or **`secrets/ca.key`** changes the signing CA hash. The next **`kive build`** regenerates **all** job leaf certificates signed by the new CA (after the CA expiry check passes).
+**`kive certs rotate-ca`** rotates the bucket TLS signing CA (`secrets/ca.crt` / `ca.key`). It does not rotate a vendor job-signing CA (`kive job sign`). The command only edits the local bucket's `secrets/`. It does not run build or deploy, and there is no server API. **`kive push` does not upload CA keys**, so it cannot rotate a bucket hosted on **`kive server`**. Run the command on that server bucket (its own `secrets/` directory).
 
-To avoid downtime, rotate in two manual phases. There is no `kive certs rotate-ca` command — edit `secrets/ca-trust.crt` yourself (`openssl`, editor, or `cat >>`).
+Replacing **`secrets/ca.crt`** changes the signing CA hash. The next **`kive build`** regenerates **all** generated job leaf certificates (after the CA expiry check passes). External (`external(true)`) certificates are not re-signed.
+
+The new CA uses the same profile as **`kive init`**: bucket-id common name, 10-year TTL, 4096-bit RSA (1024 in test mode), CA path length 0. **`prepare`** writes **`secrets/ca.next.crt`** (`0644`) and **`secrets/ca.next.key`** (`0600`). The private key stays in `secrets/` and is never copied to KV.
 
 **Phase 1 — trust expansion** (signing CA unchanged):
 
 ```bash
-# 1. Generate a new CA pair off-box (openssl)
-# 2. Append the NEW public PEM to secrets/ca-trust.crt (keep ALL old PEMs)
-#    Do NOT replace secrets/ca.crt / ca.key yet
+kive certs rotate-ca prepare
 kive build
 kive deploy
 ```
 
-Workers receive an expanded `ca-trust.crt` (old + new CA). Leaf certs are still signed by the old CA.
+Workers receive an expanded `ca-trust.crt` (old + new CA). Leaf certs are still signed by the old CA. Do not **`activate`** until that deploy has reached every allocation.
 
 **Phase 2 — signing activation**:
 
 ```bash
-# 3. Replace secrets/ca.crt + secrets/ca.key with the NEW signing pair
-kive build    # regenerates ALL leaf certs
+kive certs rotate-ca activate
+kive build    # regenerates generated leaf certs
 kive deploy
 ```
 
-Workers get new leaf certs; trust already includes the new CA.
+Workers get new leaf certs; trust already includes the new CA. The previous public CA stays in **`secrets/ca-trust.crt`**.
 
-**Phase 3 — cleanup** (later, optional):
+**Abort** before activate:
 
 ```bash
-# Edit secrets/ca-trust.crt — remove expired PEM(s)
+kive certs rotate-ca abort
+kive build && kive deploy   # only if phase 1 was already deployed
+```
+
+**Phase 3 — cleanup** (after the old CA is unused):
+
+```bash
+kive certs rotate-ca cleanup            # drop CAs that are already expired
+kive certs rotate-ca cleanup --retire   # also drop still-valid old CAs
 kive build && kive deploy
 ```
 
-If the old CA is **expired**, **`kive build`** fails until you install a new signing pair. If it is only **expiring**, build prints a warning but still runs — rotate before **`NotAfter`** to avoid downtime.
+**`cleanup --retire`** refuses while any generated leaf in KV (`kive/job/<job>/worker/<ip>` `certs/*.crt`) is not signed by the current CA. External leaves are ignored. Run **`kive build`** and **`kive deploy`** first so every allocation is on the new signer.
+
+If the old CA is **already expired**, **`kive build`** fails until the signing pair is replaced, so you cannot build between the phases. Run **`prepare`** and **`activate`** back to back, then build and deploy. Workers that have not updated yet will reject peers that have — a brief trust gap. **`kive certs rotate-ca status`** reports `signing_expired: true` in that case. If the CA is only **expiring**, build prints a warning and still runs — finish both phases before **`NotAfter`**.
 
 Plan a rolling **`kive deploy`** so every allocation picks up the new trust chain. Point applications at **`certs/ca-trust.crt`** (not `ca.crt`).
 
@@ -170,8 +185,8 @@ Jobs that can reload TLS without a full restart should use:
 
 | Rotation phase | Files that change | Deploy action |
 |----------------|-------------------|---------------|
-| Phase 1 (trust only) | `certs/ca-trust.crt` | **`make reload`** — no `.key` change |
-| Phase 2 (new leaves) | `certs/tls.crt` + `certs/tls.key` | **`make restart`** — `*.key` matches `restart_globs` |
+| Phase 1 (`prepare`, trust only) | `certs/ca-trust.crt` | **`make reload`** — no `.key` change |
+| Phase 2 (`activate`, new leaves) | `certs/tls.crt` + `certs/tls.key` | **`make restart`** — `*.key` matches `restart_globs` |
 
 If your app can hot-reload both cert and key, omit `certs/*.key` from `restart_globs` so all cert-path changes use **reload**.
 
@@ -191,10 +206,11 @@ Jobs with **`restart_policy: "always"`** (default) fully restart on any cert cha
 
 ### One-shot CA replacement (downtime acceptable)
 
-For buckets that can tolerate brief trust gaps:
+For buckets that can tolerate brief trust gaps, skip the deploy between phases:
 
 ```bash
-# Backup old CA, install new pair under secrets/, then:
+kive certs rotate-ca prepare
+kive certs rotate-ca activate
 kive build
 kive deploy    # push new leaf certs + ca-trust.crt to workers
 ```
@@ -288,19 +304,17 @@ Delete the **`certs`** block from the manifest (or remove a name). The next **`k
 
 ## Bucket configuration (`kive.conf`)
 
-Leaf certificate lifetime, renewal, and iptables are controlled in **`kive.conf`**:
+Leaf certificate lifetime and renewal are controlled in **`kive.conf`**:
 
 ```text
 certs_ttl(60);
 certs_renewal_buffer(10);
-iptables(false);
 ```
 
 | Field | Default in code | Purpose |
 |-------|-----------------|--------|
 | `certs_ttl` | `60` (days) if unset or `0` | Validity period for **newly generated** leaf certificates |
 | `certs_renewal_buffer` | `10` if unset | Regenerate a stored cert when within this many days of `NotAfter` (`0` = only after expiry) |
-| `iptables` | `false` | Deploy generates and applies per-worker iptables rules when `true` |
 
 ### Auto-rotation at build time
 
@@ -550,8 +564,8 @@ For the bucket CA (`scope=ca`), **`expiring`** triggers a **`kive build`** stder
 
 | Symptom | Likely cause |
 |---------|----------------|
-| **`kive build`** fails: `bucket CA certificate … expired on` | Replace **`secrets/ca.crt`** / **`ca.key`**, then build and deploy — [CA expiry](#ca-expiry-warning-vs-error) |
-| **`kive build`** stderr: `warning: bucket CA certificate … expires in` | CA within **`certs_renewal_buffer`** — plan rotation before **`NotAfter`** |
+| **`kive build`** fails: `bucket CA certificate … expired on` | Signing CA is past **`NotAfter`**. Run **`kive certs rotate-ca prepare`** and **`activate`** back to back, then build and deploy — [Rotating the CA](#rotating-the-ca-zero-downtime) |
+| **`kive build`** stderr: `warning: bucket CA certificate … expires in` | CA within **`certs_renewal_buffer`** — **`kive certs rotate-ca`** before **`NotAfter`** |
 | No `certs/` on worker | Job not deployed, or manifest has no `certs` block |
 | Cert unchanged across builds | Still valid and outside renewal buffer; expected |
 | All certs regenerated | CA file changed, manifest `certs` edited, or cert entered renewal window |

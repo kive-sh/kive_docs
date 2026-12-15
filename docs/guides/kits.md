@@ -1,73 +1,50 @@
 ---
 title: Kits
 ---
+<!--
+Copyright 2025 Kiruba Sankar Swaminathan. All rights reserved.
+This documentation is not open source. It is published at https://kive.sh.
+Documentation source is not covered by the public-domain dedication.
+-->
 
-Kive is the **runtime**. A **kit** is what you deploy — a packaged job tree you import into a bucket, size for your fleet, then build and deploy over SSH.
+A **kit** is a job you deploy. Download it from the [kit catalog](/kits/), unpack it so `job.conf.bt` is at the root of a directory under `workspace/jobs/`, then size it in the bucket and deploy over SSH.
 
-## When to use
+Postgres HA, Kafka, OpenSearch, and the other jobs are separate zips. A kit with more than one role is more than one download. See [What a job zip contains](/blog/job-zip/).
 
-- You have (or will receive) a kit zip or job tree and want it running on a fixed Linux SSH fleet.
-- You want placement, rolling deploy, and health checks without writing a custom deploy script per service.
-- You have one project / one bucket — not a shared platform for many teams.
+**Prerequisites:** [Introduction](/start/01-introduction/) and a [prepared worker](/guides/prepare-worker/).
 
-**Prerequisites:** [Introduction](/start/01-introduction) and [First deploy](/start/02-first-deploy) (bucket, workers, first deploy).
-
-## When not to use kits this way
-
-- **OS / package / user bootstrap** — prepare the host first: [prepare a worker](/guides/prepare-worker).
-- **A shared platform for many teams** — kive is one bucket, a known worker list.
-
----
-
-## Kits in progress
-
-These kits are in progress and not yet publicly available:
-
-| Kit | What it runs |
-|-----|-------------|
-| **postgres** | Self-hosted Postgres HA |
-| **zookeeper** | ZooKeeper ensemble |
-| **observable** | Observability stack |
-
----
-
-## What a kit is
-
-A kit is a deployable job folder: at minimum `job.conf` (or `job.conf.bt`) and a **Makefile** with lifecycle targets (`start`, `stop`, `restart`, `reload`). Kits may also include templates, hooks, `_prometheus/` scrape and alerts, and docs.
-
-You do **not** need to edit kit internals to run them. You configure **workers** and **sizing** in the bucket.
-
-## What kive does (the runtime)
-
-| Step | Role |
-|------|------|
-| Import | Land the kit under `workspace/jobs/<name>/` |
-| Place | Match job **selectors** to worker **labels** at **`kive build`** |
-| Deploy | Rsync + Makefile lifecycle over SSH; rolling batches; optional health gates |
-| Day-2 | Job control, disable/drain, logs |
-
-Import by copying a job tree into `workspace/jobs/` by hand, or via the local edit UI when available.
-
----
-
-## Typical flow
+## Flow
 
 ```text
-import kit → edit workers.conf + bucket.jobs.conf → kive build → kive deploy
+download zip → workspace/jobs/<name>/ → bucket.jobs.conf → kive build → kive deploy
 ```
 
-1. **Import** the kit (copy into `workspace/jobs/<name>/`).
-2. **List workers** in `workspace/workers.conf` with labels that match the kit’s selectors.
-3. **Size** the job in `workspace/bucket.jobs.conf` (memory, cpu, and any kit-specific fields).
-4. Run **`kive build`**, then **`kive deploy`**.
-5. Verify with **`kive health_check`** / **`kive job status`** as needed.
+1. Download the job from [Kits](/kits/).
+2. List workers in `workspace/workers.conf` with labels that match the job selectors.
+3. Size the job in `workspace/bucket.jobs.conf`.
+4. Run `kive build`, then `kive deploy`.
 
-Rolling upgrades: [rolling deploy](/guides/rolling-deploy).
+Rolling upgrades: [rolling deploy](/guides/rolling-deploy/).
+Manifest fields: [manifest](/reference/manifest/).
 
----
+## Kit and kive versions
 
-## Next
+A kit can declare the oldest kive binary that understands it:
 
-- [First deploy](/start/02-first-deploy) — `hello` on one worker
-- [Rolling deploy](/guides/rolling-deploy) — batch upgrades across workers
-- [Prepare a worker](/guides/prepare-worker) — host checklist before deploy
+```text
+version("16.0.6")
+min_kive_version("0.12.1")
+```
+
+`version` is the kit's own release. `min_kive_version` is the kive release. `kive build`, `kive deploy`, and importing the zip into `kive edit` compare it with `kive version`.
+
+When the binary is older, kive stops before it tries the rest of the manifest:
+
+```text
+kit requires kive >= v0.12.1 (this binary is v0.9.5)
+hint: upgrade the kive binary, or use an older kit version from the catalog
+```
+
+Upgrade kive, or download an older kit zip from the catalog. The kit page lists the kive release each zip needs. A local `dev` build does not enforce the check.
+
+A binary from before this field existed reports `unknown setting "min_kive_version"` instead. That also means the binary is too old for the kit. From this release on, an unknown manifest setting that is not a typo adds: `this kit may target a newer kive (running vX); check the kit's required kive version`.

@@ -1,10 +1,10 @@
 ---
 title: Kive
-description: Agentless workload orchestrator for a fixed Linux SSH fleet.
+description: Deploy database kits on a fixed Linux SSH fleet. No agent on the workers.
 template: splash
 hero:
   title: Kive
-  tagline: Agentless workload orchestrator for a fixed Linux SSH fleet.
+  tagline: Deploy database kits on a fixed Linux SSH fleet. No agent on the workers.
   actions:
     - text: Start the tutorial
       link: start/
@@ -32,7 +32,7 @@ Local full docs for the **kive** engine. New here? Start with the tutorial. Use 
 
 </section>
 
-**For** teams that manage jobs on a fixed Linux SSH fleet — declare workers and jobs in a bucket, build a catalog, and deploy over SSH/rsync. One project / one bucket. **Not for** baseline OS/package config; a shared platform for many teams; systemd-only single-host supervision; or Kubernetes-native workloads.
+**For** teams that manage jobs on a fixed Linux SSH fleet — declare workers and jobs in a bucket, build a catalog, and deploy over SSH/rsync. One project / one bucket. **Not for** baseline OS/package config; systemd-only single-host supervision; or Kubernetes-native workloads.
 
 ## Choose a path
 

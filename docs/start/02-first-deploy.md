@@ -52,7 +52,7 @@ ssh {
   key("worker.key");
 };
 ssh {
-  use_sudo(true);
+  use_sudo(false);
 };
 ```
 
@@ -81,11 +81,13 @@ Test SSH:
 ssh -i secrets/worker.key agent@10.0.0.1 echo ok
 ```
 
-Pin the host key:
+Optionally pin host keys from a trusted network before deploy:
 
 ```bash
 kive worker trust
 ```
+
+`kive deploy` and `kive worker setup` pin any worker that is not yet in **`known_hosts`**, then install tools and apply the host profile. You can pre-warm with **`kive worker setup`** or rely on deploy for the first rollout.
 
 ---
 

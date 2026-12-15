@@ -222,8 +222,6 @@ job myjob {
 | `""` | `bucket.jobs.conf` |
 | `"prod"` | `bucket.jobs.prod.conf` |
 
-Legacy `job_config_selector` is still accepted when `jobs_profile` is unset.
-
 See [configuration.md](/reference/configuration#job-memory-and-cpu-manifest-bounds-vs-bucket-overrides) and [resources-and-placement.md](/reference/resources-and-placement).
 
 ### `workspace/jobs/<job>/vars.conf` (optional)
@@ -246,7 +244,7 @@ Bucket-wide free-form settings and **`kv_retain_days`**. Created on **`kive init
 kv_retain_days(7);
 ```
 
-### Port pool, certs, iptables, jobs profile (`kive.conf`)
+### Port pool, certs, jobs profile (`kive.conf`)
 
 These settings live in **`kive.conf`** (legacy leftover values in **`workspace/bucket.conf`** are used when the key is unset in **`kive.conf`**):
 
@@ -254,7 +252,6 @@ These settings live in **`kive.conf`** (legacy leftover values in **`workspace/b
 port_range(30000, 39999)
 certs_ttl(60)
 certs_renewal_buffer(10)
-iptables(false)
 # jobs_profile("prod");
 ```
 
@@ -264,7 +261,7 @@ Job manifests declare named ports as:
 
 - **`portname()`** — kive assigns the lowest free port in the inclusive **`port_range`** pool at build time (`protocol`/`exposure` default to **`tcp`** / **`cluster`**).
 - **`portname(5432)`** — you pin the port number in the manifest (any valid port; not limited to the bucket pool; same defaults).
-- **Named args** — `portname(protocol("http"), exposure("public"))` (provisioned) or `portname(protocol("tcp"), port(5432), exposure("cluster"))` (fixed). **`protocol`**: `http` \| `https` \| `tcp` \| `udp`. **`exposure`**: `cluster` (bidirectional among workers) \| `public` (inbound from outside). Stored for catalog/UI. When **`iptables(true)`** in **`kive.conf`**, deploy generates per-worker **`etc/iptables.rules`** from these fields and applies them via **`bin/apply_iptables`** — see [deploy.md](/reference/cli/deploy#staging-and-rsync).
+- **Named args** — `portname(protocol("http"), exposure("public"))` (provisioned) or `portname(protocol("tcp"), port(5432), exposure("cluster"))` (fixed). **`protocol`**: `http` \| `https` \| `tcp` \| `udp`. **`exposure`**: `cluster` (bidirectional among workers) \| `public` (inbound from outside). Stored for catalog/UI. They do not open or close host ports. Host firewalling uses per-job **`metrics_acl`** and **`host_acl`** (nftables).
 
 Assigned numbers (and protocol/exposure) are stored in **`job_ports`** and port numbers are exposed in KV namespace **`kive/bucket`** (key `<port_name>`). Kive-provisioned ports keep the same number across rebuilds while it remains inside **`port_range`**. Changing a port from a **fixed integer** to **`portname()`** reassigns from the pool when the stored number is outside that range (for example fixed `9500` → pool with default `30000,39999`). Fixed ports always follow the manifest value.
 
@@ -289,7 +286,7 @@ Free-form string keys in `bucket.conf` are copied to KV namespace **`vars/bucket
 
 ### `kive.conf`
 
-Bucket-root SSH, logging, **`port_range`**, certs, iptables, and **`jobs_profile`** settings. Full field reference: [configuration.md](/reference/configuration#kive-conf-bucket-root).
+Bucket-root SSH, logging, **`port_range`**, certs, and **`jobs_profile`** settings. Full field reference: [configuration.md](/reference/configuration#kive-conf-bucket-root).
 
 ---
 
@@ -298,7 +295,7 @@ Bucket-root SSH, logging, **`port_range`**, certs, iptables, and **`jobs_profile
 ```mermaid
 flowchart TB
   INIT[kv.Initialize] --> BW[BuildWorkers]
-  BW --> BJ[BuildJobs: manifest, hooks, files, ports, certs]
+  BW --> BJ[BuildJobsWithOptions: manifest, hooks, files, ports, certs]
   BJ --> VD[ValidateHookDemands]
   VD --> BA[BuildAllocations: label match]
   BA --> VR[ValidateRollbackPolicy]
@@ -319,7 +316,7 @@ All steps through **Commit** run in one **transaction** (except post-build hooks
 |------|----------|---------|
 | 1 | `kv.Initialize` | Load KV from DB into memory. |
 | 2 | `BuildWorkers` | Sync `workers.conf` → `workers`, labels, tags; drop removed workers from catalog. |
-| 3 | `BuildJobs` | Sync each job manifest → `jobs`, `job_selectors`, `hooks`, `job_ports`, `job_certs`. Validates job files on disk. Rejects workspace jobs that contain `data/`, `logs/`, or `bin/` at the job root (reserved for worker runtime). |
+| 3 | `BuildJobsWithOptions` | Sync each job manifest → `jobs`, `job_selectors`, `hooks`, `job_ports`, `job_certs`. Validates job files on disk. Rejects workspace jobs that contain `data/`, `logs/`, or `bin/` at the job root (reserved for worker runtime). |
 | 4 | `ValidateHookDemands` | Verify demand job and optional hook refs; parse **`version`**; check **`min_version`** / **`max_version`**. |
 | 5 | `BuildAllocations` | Label-match jobs to workers → `allocations` rows (`alloc_id`, initially `version`). |
 | 5b | `ValidateRollbackPolicy` | Unless **`allow_rollback`** is `true`, reject builds where the manifest target version is lower than any allocation's running **`applied_version`**. |
@@ -382,7 +379,7 @@ Full namespace reference: [KV namespaces](/reference/kv/namespaces). Persistence
 See [certs.md](/reference/certs) for the full guide (CA, manifest options, auto-rotation, deploy paths). Summary:
 
 - Bucket **CA** in `secrets/ca.crt` / `ca.key` (created on `kive init`; default TTL **10 years**).
-- Before **`BuildCerts`**, build runs **`checkCAExpiry`**: **warning** on stderr when the CA is **`expiring`** or PEM is **`invalid`**; **build fails** when the CA is **`expired`**. Same **`certs_renewal_buffer`** window as **`kive cat certs`**. The CA is **not** auto-renewed — replace **`secrets/ca.crt`** / **`ca.key`** manually.
+- Before **`BuildCerts`**, build runs **`checkCAExpiry`**: **warning** on stderr when the CA is **`expiring`** or PEM is **`invalid`**; **build fails** when the CA is **`expired`**. Same **`certs_renewal_buffer`** window as **`kive cat certs`**. The CA is **not** auto-renewed — rotate it with **`kive certs rotate-ca`** ([certs.md](/reference/certs#rotating-the-ca-zero-downtime)).
 - Per-job **leaf** certs from manifest → KV per allocation → `jobs/<job>/certs/` on workers at deploy.
 - Leaf certs regenerate when CA or manifest `certs` hash changes, or when within the **`certs_renewal_buffer`** window.
 - Removing `certs` from the manifest purges `certs/*` KV keys on the next build.
@@ -445,7 +442,8 @@ kive cat kv
 | `ErrPortRangeExhausted` | No free ports left in the pool |
 | `ErrCircularHookDependency` | Demand cycle between jobs |
 | `ErrInsufficientAllocations` | Job has some allocations but fewer than an integer `min_allocations_count` (zero allocations skip this check) |
-| `bucket CA certificate (secrets/ca.crt) expired on …` | Replace **`secrets/ca.crt`** / **`ca.key`** — see [certs.md](/reference/certs#ca-expiry-warning-vs-error) |
+| `bucket CA certificate (secrets/ca.crt) expired on …` | Signing CA is past **`NotAfter`**. **`kive certs rotate-ca prepare`** then **`activate`**, then build — see [certs.md](/reference/certs#rotating-the-ca-zero-downtime) |
+| `ssh.use_sudo changed from … to … after deploy` | **`ssh.use_sudo`** in **`kive.conf`** differs from the value last built after deploy. Do not flip rootful/rootless on a live bucket. |
 | Worker resource validation | Job memory/CPU exceeds worker capacity, or worker missing memory/CPU when jobs require it |
 
 ---

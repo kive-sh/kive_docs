@@ -102,11 +102,23 @@ addr("127.0.0.1:9090");
 | `max_concurrent_ops` | `2` | Max active async bucket operations server-wide. Default **2** when unset. Explicit `0` = unlimited. At capacity, new starts return **503**; the promotion scheduler skips and retries next tick. |
 | `webhook_file` | _(empty)_ | Path to a `0600` block-conf file of server-wide run webhook entries (same format as `webhook.conf`). |
 | `clickhouse_dsn_file` | _(empty)_ | Path to a `0600` file whose contents are the ClickHouse HTTP DSN for the Logs UI. |
-| `mcp_actions` | `false` | Register MCP action tools (`build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, worker facts, uptime, sysstat) at `/mcp`. Read tools stay available when this is false. |
+| `mcp_actions` | `false` | Register MCP action tools (`build`, `deploy`, `health_check`, `promote`, `cancel_run`, `run_command`, `hooks`, worker facts, uptime, sysstat, `job_status`, `job_start`, `job_stop`, `job_restart`, `gc`, `source_rollback`, `delete_promotion_marker`) at `/mcp`. Read tools stay available when this is false. |
 
-**Not in this file:** bearer token (`--token` / `KIVE_SERVE_TOKEN`), webhook URL itself (`KIVE_SERVE_WEBHOOK_URL`), ClickHouse DSN itself (`KIVE_CLICKHOUSE_DSN` / `--clickhouse-dsn`), and server root (`--root` / `KIVE_SERVE_ROOT` locate the conf).
+**Not in this file:** bearer token (`--token` / `KIVE_SERVE_TOKEN`), webhook URL itself (`KIVE_SERVE_WEBHOOK_URL`), ClickHouse DSN itself (`KIVE_CLICKHOUSE_DSN` / `--clickhouse-dsn`), server root (`--root` / `KIVE_SERVE_ROOT` locate the conf), and probe source IPs for `metrics_acl` (`KIVE_PROBE_SOURCE_IPS` / `--probe-source-ip`).
 
-**Precedence:** built-in default → `kive.server.conf` → env (e.g. `KIVE_SERVE_WEBHOOK_FILE`, `KIVE_SERVE_WEBHOOK_URL`, `KIVE_CLICKHOUSE_DSN_FILE`, `KIVE_CLICKHOUSE_DSN`, `KIVE_MCP_ACTIONS`) → explicit CLI flag.
+**Precedence:** built-in default → `kive.server.conf` → env (e.g. `KIVE_SERVE_WEBHOOK_FILE`, `KIVE_SERVE_WEBHOOK_URL`, `KIVE_CLICKHOUSE_DSN_FILE`, `KIVE_CLICKHOUSE_DSN`, `KIVE_MCP_ACTIONS`, `KIVE_PROBE_SOURCE_IPS`) → explicit CLI flag.
+
+### Probe source IPs (`KIVE_PROBE_SOURCE_IPS`)
+
+Health checks and Observe reach worker ports protected by `metrics_acl`. On each `kive build`, kive writes `kive/bucket` `probe_source_ips` with the IPv4 addresses this host would use to reach workers (route-local source per worker). Deploy merges that key into `METRICS_ALLOW_IPS`.
+
+| Value | Meaning |
+|-------|---------|
+| _(unset)_ | Auto-detect from worker routes on each build |
+| comma-separated IPv4 | Fixed allow-list (use behind NAT, multi-homed hosts, or when several operators run `kive build` from different laptops) |
+| `off` | Do not add computed probe sources (operator extras via `metrics_acl_extra_ips` still apply) |
+
+`kive server --probe-source-ip` sets `KIVE_PROBE_SOURCE_IPS` before worker children start so server-triggered builds use the same override. After a source IP change, run **`kive build`** then **`kive deploy`** (only `*-acl.env` changes apply nft rules without a job restart).
 
 See [server.md](/reference/cli/server).
 
@@ -205,7 +217,7 @@ webhook {
 | `url("…")` | required | Empty only as the sole block (disable) |
 | `timeout("5s")` | `5s` | Go duration; max `60s` |
 | `retry(n)` | `0` | Extra attempts; max `10`; 1s delay between attempts |
-| `events("…", …)` | `run.failed` | `run.started`, `run.succeeded`, and/or `run.failed` |
+| `events("…", …)` | `run.failed` | `run.started`, `run.succeeded`, `run.failed`, `alert.firing`, and/or `alert.resolved` |
 
 Empty `url` disables notifications for that bucket (server default ignored):
 
@@ -251,7 +263,7 @@ observe {
 };
 ```
 
-Resolution for Logs queries: bucket `observe.conf` `clickhouse.dsn` (if set) → server-wide default → not configured. HTTPS ClickHouse DSNs trust the bucket CA (`secrets/ca-trust.crt`, then `secrets/ca.crt`) the same way Alerts trusts it for Prometheus. Omit the file from a push to leave the server copy unchanged.
+Resolution for Logs queries: bucket `observe.conf` `clickhouse.dsn` (if set) → server-wide default → not configured. HTTPS ClickHouse DSNs trust the bucket CA (`secrets/ca-trust.crt`, then `secrets/ca.crt`) the same way Alerts trusts it for Prometheus. When the DSN targets a deployed **`kive_clickhouse`** worker (`https://<worker>:<kive_clickhouse_port_https>`), the server also presents that worker's `certs/server.crt` and `certs/server.key` from KV (required when ClickHouse uses `verificationMode=strict`). Other HTTPS DSNs use the CA only. Omit the file from a push to leave the server copy unchanged.
 
 ### `push.conf`
 
@@ -276,12 +288,12 @@ When `push.conf` is present, **`kive init`** on a new bucket uses `bucket_id` fo
 
 ## `kive.conf` (bucket root)
 
-SSH, deploy, health, logging, certificate renewal, and port range settings. Created on first **`kive init`**; not overwritten on later inits. Settings are grouped into named section blocks; ungrouped top-level settings are leaf calls only (`port_range`, `certs_ttl`, `certs_renewal_buffer`, `iptables`, `jobs_profile`, `timezone`).
+SSH, deploy, health, logging, certificate renewal, and port range settings. Created on first **`kive init`**; not overwritten on later inits. Settings are grouped into named section blocks; ungrouped top-level settings are leaf calls only (`port_range`, `certs_ttl`, `certs_renewal_buffer`, `jobs_profile`, `timezone`).
 
 ```text
 timezone("UTC")
 ssh {
-  use_sudo(true)
+  use_sudo(false)
   user("agent")
   key("worker.key")
   port(22)
@@ -318,7 +330,6 @@ ssh {
 port_range(30000, 39999)
 certs_ttl(60)
 certs_renewal_buffer(10)
-iptables(false)
 # jobs_profile("prod");
 
 # health {
@@ -337,7 +348,7 @@ log_config {
 | `ssh.user` | `agent` | Remote user for deploy, job control, and `run_command` |
 | `ssh.key` | `worker.key` | Private key **filename** under **`secrets/`** (must be mode `0600`) |
 | `ssh.port` | `22` | SSH port for worker connections and worker health checks |
-| `ssh.use_sudo` | `true` | Prefix remote rsync and some commands with `sudo` |
+| `ssh.use_sudo` | `false` | `true` selects rootful Podman and prefixes remote rsync with `sudo`; omitted uses the same default. After a successful deploy (**generation** &gt; 0), **`kive build`** rejects a change to this value (stored in **`kive/bucket`** `use_sudo`). While generation is **0**, builds may still change it. Rootful and rootless Podman cannot share one bucket. |
 | `ssh.strict_host_key_checking` | `"yes"` | OpenSSH host key policy: **`yes`** (verify pinned keys), **`accept-new`**, or **`no`**. Use **`yes`** with **`kive worker trust`**. Setting **`no`** disables MITM protection; kive prints a loud warning when this value is loaded. |
 | `health.wait_seconds` | `180` | When waiting (`--wait` / deploy gates), fallback retry budget (one attempt per second) for jobs with health hooks but no manifest `health_check.wait`. `0` = single attempt. Does not retry the catalog worker SSH dial. Manifest probes that omit outer `wait` use **60** attempts at **2s**. Kind-local `wait` still wins. See [health-check.md](/reference/cli/health-check). |
 | `health.poll_interval_seconds` | `60` | When `kive server` is running, minimum seconds between scheduled **background samples** that feed the Health tab strips. Omitted uses the default **60**; set an explicit **`0`** to disable (Today / 7d / 30d stay dim until you **Run now**). Server enforces a floor of 60s. Samples do not block deploy. See [health-check.md](/reference/cli/health-check). |
@@ -348,16 +359,17 @@ log_config {
 | `log_config.run_retention_days` | `30` | Delete **`logs/runs/<run_id>/`** directories older than N days (by mtime). `0` = no age limit. Set **both** to `0` to disable run-log cleanup. |
 | `job_signer.ca` | _(empty)_ | Vendor-side basename for `secrets/<name>.crt` and `<name>.key`, used by `kive job sign` and `generate-ca-cert`. |
 | `job_signer.ca_trust` | `[]` | Operator-side list of trusted public signing CA basenames under `secrets/`. Multiple vendors are supported. |
-| `port_range` | `30000,39999` | Inclusive `port_range(min,max)` pool for kive-assigned (`portname()`) job ports only; fixed manifest ports are not limited to this range. Legacy leftover values in **`workspace/bucket.conf`** are still read when this key is unset in **`kive.conf`**. |
-| `certs_ttl` | `60` | Days until generated **leaf** certificates expire (`0` treated as `60`). Legacy leftover values in **`workspace/bucket.conf`** are still read when unset here. |
+| `port_range` | `30000,39999` | Inclusive `port_range(min,max)` pool for kive-assigned (`portname()`) job ports only; fixed manifest ports are not limited to this range. Set only in **`kive.conf`**. |
+| `certs_ttl` | `60` | Days until generated **leaf** certificates expire (`0` treated as `60`). Set only in **`kive.conf`**. |
 | `certs_renewal_buffer` | `10` | **Leaf:** regenerate when within this many days of `NotAfter` (`0` = only after expiry). **CA:** same window for **`expiring`** status in **`kive cat certs`** and stderr **warning** on **`kive build`** — CA is never auto-renewed; an **expired** CA **fails** build. |
-| `iptables` | `false` | When **`true`**, deploy generates **`etc/iptables.rules`** from port **`protocol`** / **`exposure`**, syncs **`bin/apply_iptables`**, and runs the apply script on each worker after metadata rsync. |
-| `jobs_profile` | `""` (omitted when empty) | Basename token for **`bucket.jobs.<profile>.conf`** (empty → **`bucket.jobs.conf`**); must match `[A-Za-z0-9][A-Za-z0-9._-]*`. Legacy `job_config_selector` in **`bucket.conf`** is still accepted when **`jobs_profile`** is unset in both files. |
+| `jobs_profile` | `""` (omitted when empty) | Basename token for **`bucket.jobs.<profile>.conf`** (empty → **`bucket.jobs.conf`**); must match `[A-Za-z0-9][A-Za-z0-9._-]*`. Set only in **`kive.conf`**. |
 | `timezone` | `UTC` | Bucket default IANA timezone for promotion, hook, and deploy schedules. Schedule-local `timezone(...)` overrides when set. |
 | `features.promotion` | `false` (block omitted) | When **`true`**, enables the Promotion UI, promotion/marker APIs, and auto-promote scheduler. Requires **`promotion.conf`** for soak/source/schedule. See [Bucket promotion](/guides/bucket-promotion/). |
 | `features.observe` | `false` (block omitted or unset) | When **`true`**, shows Logs, Dashboards, Alerts, and Health, serves observe and health APIs, runs scheduled health polls, and auto-provisions `observe.conf`. Default **off**. |
 
-**`kv_retain_days`** lives in **`workspace/bucket.conf`**. Certs, iptables, jobs profile, and the port pool are configured in **`kive.conf`**. Full TLS guide: [certs.md](/reference/certs).
+**`kv_retain_days`** lives in **`workspace/bucket.conf`**. Certs, jobs profile, and the port pool are configured in **`kive.conf`**. Full TLS guide: [certs.md](/reference/certs).
+
+**Removed:** `iptables(...)` is no longer a setting. Delete the line from **`kive.conf`** and **`workspace/bucket.conf`**. Host firewalling uses per-job **`metrics_acl`** and **`host_acl`** (nftables). Workers that already applied rules keep the `KIVE_<id>` chain until you remove it: `iptables -D INPUT -j KIVE_<id>; iptables -F KIVE_<id>; iptables -X KIVE_<id>`.
 
 Path on disk: **`<bucket>/kive.conf`** (written mode **`0600`**). Worker key path used at runtime: **`secrets/<ssh.key>`** (basename only; path traversal rejected).
 
@@ -425,7 +437,7 @@ my_setting("value");
 
 **Value types:** free-form vars are **quoted strings**. `kv_retain_days` is an integer.
 
-Certs, iptables, jobs profile, and the port pool live in **`kive.conf`** (see above). Legacy leftover values for those keys in **`bucket.conf`** are still read when the corresponding key is unset in **`kive.conf`**. Job manifests declare ports as **`{}`** (assign from pool) or a **fixed integer** (any port number). See [build.md](/reference/cli/build#workspace-bucket-conf).
+Certs, jobs profile, and the port pool live in **`kive.conf`** (see above). Those keys in **`bucket.conf`** are an error. Job manifests declare ports as **`{}`** (assign from pool) or a **fixed integer** (any port number). See [build.md](/reference/cli/build#workspace-bucket-conf).
 
 ---
 
@@ -497,8 +509,6 @@ Set **`jobs_profile`** in **`kive.conf`** to switch environments without editing
 | `"staging"` | `workspace/bucket.jobs.staging.conf` |
 
 Pattern: **`bucket.jobs.<profile>.conf`** where `<profile>` is a **basename token** matching `[A-Za-z0-9][A-Za-z0-9._-]*` (not a path). Values with `/`, `\`, `..`, or other separators are rejected.
-
-Legacy: if `jobs_profile` is unset, `job_config_selector` is still accepted with the same rules.
 
 Conf files are size-capped by the parser (1 MiB source, nesting/statement limits) so hostile workspace content cannot turn parsing into a DoS.
 
@@ -600,6 +610,24 @@ Related: [KV namespaces](/reference/kv/namespaces) · [templates](/reference/tem
 
 ---
 
+## `workspace/apps.conf` (optional)
+
+Created empty by **`kive init`**. Lists application client certificates for hosts **outside** the worker fleet (operator laptop, CI runner, etc.). Each block is signed during **`kive build`** and stored in KV under **`kive/app/<name>`**.
+
+```text
+app cli {
+  pkcs8(true);
+};
+```
+
+| Key | Purpose |
+|-----|---------|
+| **`pkcs8(true)`** | Emit PKCS#8 private key material (default when omitted is implementation-defined; set explicitly when your client requires PKCS#8) |
+
+Use **`kive cat connect --app <name>`** to render connect snippets from job manifests with certificate filenames filled in. See [project files — Application clients](/start/04-project-files#application-clients-workspaceappsconf).
+
+---
+
 ## `workspace/disabled.conf` (optional)
 
 Drain or pause workloads without removing workspace files. Always follow edits with **`kive build`**.
@@ -663,15 +691,11 @@ Job definition — selectors, resources, hooks, certs, health. Canonical referen
 
 The CLI checks the `schema_version` stamp on every command (except **`init`** and **`version`**) and refuses to run when `data/kive.db` is not at this binary’s `LatestSchemaVersion`.
 
-Schema changes bump that version. **Additive** changes migrate in place via **`kive init`** (and server start reinit): new columns/tables are applied without deleting catalog rows. Stamps **newer** than this binary need a newer kive. Stamps older than this binary’s migratable range still require removing `data/kive.db` and re-init.
-
-Fresh buckets: run **`kive init`** to create the current schema. Existing buckets: run **`kive init`** or restart **`kive server`** so reinit migrates in place, then **`kive build`** if manifests changed.
+`kive init` creates the current schema. A database stamped with any other version is rejected. Remove `data/kive.db` and run **`kive init`** again (workspace and secrets can stay), then **`kive build`**.
 
 ```bash
 kive init
 kive build
 ```
 
-If init cannot migrate (unsupported old stamp or DB from a newer binary), commands print `database schema upgrade required …`.
-
-See [day-2 operations](/guides/day-2-ops#upgrade-kive-schema).
+Commands other than init print `incompatible schema; remove data/kive.db and run kive init`.

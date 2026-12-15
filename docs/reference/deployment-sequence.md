@@ -272,6 +272,22 @@ kive deploy            # wave 0: database; wave 1: api
 
 ---
 
+## upgrade_after
+
+`upgrade_after` is a job-level block, not a demand. It does not change `deployment_seq`, so a first install keeps demand order. After `pre_deploy`, `kive deploy` moves job J to sit immediately after job X when all three hold:
+
+- J's manifest resolves `upgrade_after` to X. `job("name")` or `job_setting("key")` — a blank setting is no constraint.
+- J already has a promoted allocation hash.
+- X still needs a rollout.
+
+```text
+upgrade_after {
+  job_setting("be_job");
+}
+```
+
+`--jobs` that selects J and not X adds X when X still needs a rollout. `kive deploy --dry-run` uses the same order. A cycle with `demands` is not recorded in `deployment_seq`: the frontend can demand nothing from the backend, and still roll after it on an upgrade.
+
 ## Inspect and debug
 
 ```bash
@@ -290,7 +306,7 @@ kive deploy --dry-run
 | Command + demand | `hooks` | `kive build` |
 | `deployment_seq` | `jobs.deployment_seq` | `BuildDeploymentSequence` |
 | `deployment_order` | `job.deployment_order` | `BuildDeploymentOrder` |
-| Deploy job order | — | `kive deploy` (`deployment_order` ASC) |
+| Deploy job order | — | `kive deploy` (`deployment_order` ASC, then `upgrade_after`) |
 | `post_build` order | — | `kive build` (`deployment_seq` 0 → max) |
 | Rolling upgrades | `max_concurrent_restarts` | Per job, per wave (restart or reload) |
 | Rolling first deploy | `max_concurrent_starts` | Per job, per wave |

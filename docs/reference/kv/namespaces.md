@@ -116,8 +116,10 @@ Use in templates:
 | Key | Example | Meaning |
 |-----|---------|---------|
 | `bucket_id` | `k7m2p9` | Bucket catalog id (6-char `[0-9a-z]`) |
+| `use_sudo` | `true` | Effective **`ssh.use_sudo`** from **`kive.conf`** at last build; after deploy, build fails when it changes |
 | `jobs` | `api,worker` | Comma-separated job names |
 | `active_jobs` | `api` | Comma-separated job names with at least one **active** allocation |
+| `probe_source_ips` | `10.0.0.5` | Comma-separated IPv4 addresses of the host running kive for `metrics_acl` / `metrics_extra` (refreshed each build; override with `KIVE_PROBE_SOURCE_IPS`) |
 | `<port_name>` | `30042` | Assigned port for jobs with at least one **non-removed** allocation (active or disabled) |
 
 ```bash
@@ -208,6 +210,7 @@ Three namespaces serve different purposes.
 | `selectors` | Job selectors |
 | `workers`, `workers_length`, `worker_0`, … | **Active** worker IPs (ordered); disabled allocations omitted |
 | `rollout_order` | Comma-separated **active** worker IPs for rollout order (synced from catalog on build). Override for one deploy via **`PutRolloutOrder`** in **`pre_deploy`** or **`cli`** — [hook-api.md](/reference/hook-api) |
+| `allocation_index_by_host` | `host=index` pairs for non-removed allocations, in allocation order. Each index is assigned when that allocation joins and stays put when an earlier member leaves. Absent when the job has no non-removed allocations. Hooks read this key; they cannot read another allocation's namespace |
 | `memory`, `cpu` | Current Kive validation reservation |
 | `min_memory_mb`, `max_memory_mb`, `min_cpu_mhz`, `max_cpu_mhz` | Manifest bounds |
 
@@ -310,7 +313,7 @@ Namespace: **`kive/job/<job>/worker/<ip>`**
 |-----|--------|---------|
 | `certs/<name>.crt`, `.key` | build | TLS material — [certs.md](/reference/certs) |
 | `allocation_id` | build | Allocation catalog id (6-char `[0-9a-z]`); shown by `kive cat allocations` / deployments / ports |
-| `<job>_allocation_index` | build | Index among **non-removed** job peers |
+| `<job>_allocation_index` | build | Stable index assigned when the allocation joined. Removing an earlier member does not renumber survivors. A fresh cluster starts at 0 |
 | `peer_workers` | build | Comma-separated peer IPs for this job (**non-removed**, includes disabled) |
 
 Target deploy version is **not** stored here — use job-level **`kive/job/<job>/version`**, catalog fields in **`kive cat deployments`**, or template context **`.NewVersion`** / **`CURRENT_VERSION`** / **`NEW_VERSION`** in hooks.

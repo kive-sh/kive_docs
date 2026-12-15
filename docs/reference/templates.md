@@ -59,6 +59,8 @@ During **`kive deploy`**, after job files are copied to `tmp/workers/<ip>/jobs/<
 | `.Generation` | int | Bucket deploy generation |
 | `.BucketPath` | string | `/opt/kive/<bucket_id>` on worker |
 | `.JobPath` | string | `/opt/kive/<bucket_id>/jobs/<job>` |
+| `.Rootless` | bool | True when `ssh.use_sudo` is false (rootless Podman) |
+| `.SecretDir` | string | Memory-secret directory: `/run/kive-<bucket>-<job>`, or `/run/user/1000/kive-<bucket>-<job>` when `.Rootless` |
 
 Equivalent KV:
 
@@ -122,7 +124,7 @@ Hook scripts receive the same allocation context via env — see [hook-api.md](/
 
 Populate **`vars/bucket/job/api`** via **`vars.conf`** or **`bucket.jobs*.conf`**. Use **`vars/job/api`** for hook-written values from **`post_build`**. KV written in **`pre_deploy`** is not applied to template rendering on the current deploy — use **`post_build`** or build-time vars for values consumed by `.tpl` files.
 
-The Compose scaffold merges an operator-owned harden helper (`read_only`, `no-new-privileges`, `cap_drop: ALL`, tmpfs, `pids_limit`, `init`, nobody `user`). Relax those fields when the image cannot use them. Existing MHz `cpu` values are validation-only and must not be copied into Compose CPU fields. The Quadlet scaffold's `kube.yaml.tpl` carries the same operator-owned container hardening in the pod spec (`readOnlyRootFilesystem`, dropped capabilities, nobody user, memory `emptyDir` for `/tmp` and `/run`, pids-limit annotation). See [`kive job create`](/reference/cli/job#runtime-scaffolds).
+The Compose scaffold merges an operator-owned harden helper (`read_only`, `no-new-privileges`, `cap_drop: ALL`, tmpfs, `pids_limit`, `init`, nobody `user`). Relax those fields when the image cannot use them. Existing MHz `cpu` values are validation-only and must not be copied into Compose CPU fields. The Quadlet scaffold's `kube.yml.tpl` carries the same operator-owned container hardening in the pod spec (`readOnlyRootFilesystem`, dropped capabilities, nobody user, memory `emptyDir` for `/tmp` and `/run`, pids-limit annotation). See [`kive job create`](/reference/cli/job#runtime-scaffolds).
 
 ### Memory sizing (postgres-style)
 

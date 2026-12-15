@@ -99,7 +99,7 @@ If both memory and CPU are omitted (all zeros), the job does not participate in 
 |---------------|--------|
 | `min_memory_mb`, `max_memory_mb` | Manifest `resources.memory` |
 | `min_cpu_mhz`, `max_cpu_mhz` | Manifest `resources.cpu` |
-| `current_memory_mb`, `current_cpu_mhz` | Manifest max, or bucket override (below) |
+| `current_memory_mb`, `current_cpu_mhz` | Manifest min, or bucket override (below) |
 
 KV namespace **`kive/job/<job>`** exposes `min_memory_mb`, `max_memory_mb`, `memory`, `min_cpu_mhz`, `max_cpu_mhz`, and `cpu` for templates and commands.
 
@@ -152,8 +152,6 @@ jobs_profile("prod");
 | `""` (default) | `workspace/bucket.jobs.conf` |
 | `"prod"` | `workspace/bucket.jobs.prod.conf` |
 | `"staging"` | `workspace/bucket.jobs.staging.conf` |
-
-Legacy `job_config_selector` is still accepted when `jobs_profile` is unset.
 
 Example layout for two environments on one bucket checkout:
 
